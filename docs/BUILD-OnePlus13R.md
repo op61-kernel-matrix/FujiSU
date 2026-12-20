@@ -40,19 +40,33 @@ curl -LSs "https://raw.githubusercontent.com/FujiSU/FujiSU/main/kernel/setup.sh"
 
 Then package with the stock `init_boot.img` ramdisk into a flashable `boot.img`, or ship as AnyKernel3 zip.
 
-## 2. Embed your manager signing certificate
+## 2. Manager signing certificate (already embedded)
 
-FujiSU kernels **only trust a manager signed by an embedded certificate hash**. Before any public release:
+The FujiSU release certificate is **already the kernel default** — `kernel/Kbuild` carries
+`FUJISU_MANAGER_SIZE` / `FUJISU_MANAGER_HASH` for the official `fujisu-release.jks`
+(alias `fujisu`, 4096-bit RSA, valid 30 years from 2026-12-21):
 
-1. Create a release keystore:
+```
+FUJISU_MANAGER_SIZE := 0x58c          # 1420-byte DER certificate
+FUJISU_MANAGER_HASH := 77d146872bf145a61e3fb9bffd4ed7f37cfa0adf2f50d4ed7af6e9a68dc7fffa
+```
+
+Kernels built from this tree therefore **only trust the official FujiSU-signed manager**
+(`com.fujisu.manager` by default, overridable with `KSU_MANAGER_PACKAGE=`).
+
+Rolling your own certificate (e.g. for a private fork):
+
+1. Create a keystore:
    ```bash
-   keytool -genkey -v -keystore fujisu-release.jks -keyalg RSA -keysize 4096 -validity 10000 -alias fujisu
+   keytool -genkey -v -keystore my-release.jks -keyalg RSA -keysize 4096 -validity 10000 -alias mykey
    ```
-2. Build a signed release APK (the `apksign` gradle plugin reads `KEYSTORE_FILE/KEYSTORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD`).
-3. Compute the APK signing certificate SHA-256 and add it to `kernel/manager/apk_sign.c` (follow the existing entries in that file — upstream docs call this "embed your own manager").
-4. Rebuild the kernel/LKM with the updated hash.
-
-Debug builds signed by the default debug keystore are fine for personal use — embed the debug cert hash during development.
+2. Export the certificate and compute its values:
+   ```bash
+   keytool -exportcert -keystore my-release.jks -alias mykey -file my-cert.der
+   stat -c %s my-cert.der            # -> FUJISU_MANAGER_SIZE (pass as hex 0x…)
+   sha256sum my-cert.der             # -> FUJISU_MANAGER_HASH
+   ```
+3. Rebuild the kernel/LKM passing `FUJISU_MANAGER_SIZE=… FUJISU_MANAGER_HASH=…`.
 
 ## 3. Manager app
 
