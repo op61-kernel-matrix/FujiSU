@@ -112,7 +112,7 @@ fun MetaModuleScreen(navigator: DestinationsNavigator) {
     val navBarEnabled = LocalNavBarEnabled.current
     val isNavBarHidden = (scrollState?.isScrollingDown?.value ?: false) || (navBarEnabled?.value == false)
     val navBarPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + if (isNavBarHidden) 0.dp else 112.dp
-    val modulesJsonUrl = "https://raw.githubusercontent.com/FujiSU/FujiSU-Modules-Repo/refs/heads/main/meta_modules.json"
+    val modulesJsonUrl = "https://raw.githubusercontent.com/nostasukisumanager/FujiSU-Modules-Repo/refs/heads/main/meta_modules.json"
 
     var moduleState by remember { mutableStateOf<MetaModuleState>(MetaModuleState.Loading) }
     var selectedModule by remember { mutableStateOf<MetaModule?>(null) }

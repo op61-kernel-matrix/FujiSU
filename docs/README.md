@@ -9,23 +9,23 @@
   <p><strong>A kernel-based root solution for Android devices.</strong></p>
 
   <p>
-    <a href="https://github.com/FujiSU/FujiSU/releases/latest">
-      <img src="https://img.shields.io/github/v/release/FujiSU/FujiSU?label=Release&logo=github" alt="Latest Release">
+    <a href="https://github.com/nostasukisumanager/FujiSU/releases/latest">
+      <img src="https://img.shields.io/github/v/release/nostasukisumanager/FujiSU?label=Release&logo=github" alt="Latest Release">
     </a>
-    <a href="https://github.com/FujiSU/FujiSU/releases">
-      <img src="https://img.shields.io/github/downloads/FujiSU/FujiSU/total?label=Downloads&logo=github" alt="Total Downloads">
+    <a href="https://github.com/nostasukisumanager/FujiSU/releases">
+      <img src="https://img.shields.io/github/downloads/nostasukisumanager/FujiSU/total?label=Downloads&logo=github" alt="Total Downloads">
     </a>
-    <a href="https://nightly.link/FujiSU/FujiSU/workflows/build-manager-ci/dev/manager">
+    <a href="https://nightly.link/nostasukisumanager/FujiSU/workflows/build-manager-ci/dev/manager">
       <img src="https://img.shields.io/badge/Nightly%20Release-gray?logo=hackthebox&logoColor=fff" alt="Nightly Build">
     </a>
-    <a href="https://github.com/FujiSU/FujiSU/actions/workflows/build-manager-ci.yml">
-      <img src="https://github.com/FujiSU/FujiSU/actions/workflows/build-manager-ci.yml/badge.svg" alt="Build Status">
+    <a href="https://github.com/nostasukisumanager/FujiSU/actions/workflows/build-manager-ci.yml">
+      <img src="https://github.com/nostasukisumanager/FujiSU/actions/workflows/build-manager-ci.yml/badge.svg" alt="Build Status">
     </a>
     <a href="https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html">
       <img src="https://img.shields.io/badge/License-GPL%20v2-orange.svg?logo=gnu" alt="License: GPL v2">
     </a>
     <a href="/LICENSE">
-      <img src="https://img.shields.io/github/license/FujiSU/FujiSU?logo=gnu" alt="GitHub License">
+      <img src="https://img.shields.io/github/license/nostasukisumanager/FujiSU?logo=gnu" alt="GitHub License">
     </a>
     <a title="Crowdin" target="_blank" href="https://crowdin.com/project/kernelsu-next"><img src="https://badges.crowdin.net/kernelsu-next/localized.svg"></a>
   </p>

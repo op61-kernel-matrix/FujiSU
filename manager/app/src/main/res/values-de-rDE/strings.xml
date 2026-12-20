@@ -5,7 +5,7 @@
   <string name="issue_report_body_2">Melden Sie es so bald wie möglich!</string>
   <string name="issue_report_github">Meldung über GitHub</string>
   <string name="issue_report_telegram">Kontaktiere uns über Telegram</string>
-  <string name="issue_report_github_link">https://github.com/FujiSU/FujiSU/issues</string>
+  <string name="issue_report_github_link">https://github.com/nostasukisumanager/FujiSU/issues</string>
   <string name="issue_report_telegram_link">https://t.me/ksunext</string>
   <string name="confirm">Bestätigen</string>
   <string name="home">Hauptseite</string>

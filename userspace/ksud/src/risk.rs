@@ -12,7 +12,7 @@ use anyhow::Result;
 
 const DEFAULT_RISK_JSON: &str = include_str!("../../../risk/risk.json");
 const REMOTE_RISK_URL: &str =
-    "https://raw.githubusercontent.com/FujiSU/FujiSU/risk/risk/risk.json";
+    "https://raw.githubusercontent.com/nostasukisumanager/FujiSU/risk/risk/risk.json";
 const RISK_CACHE_PATH: &str = concatcp!(defs::CACHE_DIR, "risk.json");
 
 const MAX_SCAN_BYTES_PER_FILE: u64 = 8 * 1024 * 1024;

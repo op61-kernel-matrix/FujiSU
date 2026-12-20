@@ -5,7 +5,7 @@
   <string name="issue_report_body_2">যত দ্রুত সম্ভব এটি রিপোর্ট করুন!</string>
   <string name="issue_report_github">GitHub-এ রিপোর্ট করুন</string>
   <string name="issue_report_telegram">টেলিগ্রামের মাধ্যমে যোগাযোগ করুন</string>
-  <string name="issue_report_github_link">https://github.com/FujiSU/FujiSU/issues</string>
+  <string name="issue_report_github_link">https://github.com/nostasukisumanager/FujiSU/issues</string>
   <string name="issue_report_telegram_link">https://t.me/ksunext</string>
   <string name="confirm">নিশ্চিত করুন</string>
   <string name="home">হোম</string>

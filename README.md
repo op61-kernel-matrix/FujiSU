@@ -4,7 +4,7 @@
 
 **A kernel-based root solution for Android — manager, kernel driver and userspace tooling.**
 
-Born from KernelSU-Next, reborn as FujiSU: the complete root manager for the OnePlus 13R and beyond.
+Born from KernelSU-Next, reborn as FujiSU: a universal, kernel-based root solution for Android — not tied to any single device or vendor.
 
 </div>
 
@@ -35,9 +35,18 @@ FujiSU keeps full compatibility with the KernelSU ecosystem: `/data/adb/modules`
 
 ## Device support
 
-FujiSU targets **GKI 2.0 kernels (5.10+)** and supports both built-in (`CONFIG_KSU=y`) and LKM modes.
+FujiSU is **universal** — it works on any GKI 2.0 device, the same way KernelSU-Next, BakaSU or FinaSU do:
 
-First-class device: **OnePlus 13R (aston, Snapdragon 8 Gen 3, GKI 6.1)**.
+| | Support |
+|---|---|
+| Android versions | 12 → 17 |
+| Kernel branches (GKI KMI) | 5.10, 5.15, 6.1, 6.6, 6.12, 6.18 |
+| ABIs | arm64, x86_64, riscv64 |
+| Install modes | built-in (`CONFIG_KSU=y`), LKM (patched `boot`/`init_boot`), late-load |
+
+There is no device-specific code in the driver. Bring-up on a new device = build the LKM for its KMI or integrate the driver into the device kernel; see `docs/BUILD.md`.
+
+Dogfooded daily on: **OnePlus 13R (aston, Snapdragon 8 Gen 3, GKI 6.1)** — custom ROMs, hundreds of kernel builds.
 
 ## Build the manager
 
@@ -60,14 +69,14 @@ KEY_PASSWORD=...
 From your kernel tree (GKI):
 
 ```bash
-curl -LSs "https://raw.githubusercontent.com/FujiSU/FujiSU/main/kernel/setup.sh" | bash -
+curl -LSs "https://raw.githubusercontent.com/nostasukisumanager/FujiSU/main/kernel/setup.sh" | bash -
 ```
 
 Or manually symlink `FujiSU/kernel` into your kernel's `drivers/` tree and enable `CONFIG_KSU`.
 
 ### Manager signature enforcement
 
-FujiSU kernels only accept a manager signed with an embedded certificate hash. Before release, embed **your** release signing certificate SHA-256 into `kernel/manager/apk_sign.c` (see `manager/apk_sign` tooling), otherwise the app will be rejected by the driver.
+FujiSU kernels only accept a manager signed with an embedded certificate hash. The official FujiSU certificate is **already the default** in `kernel/Kbuild` (`FUJISU_MANAGER_SIZE` / `FUJISU_MANAGER_HASH`) — official builds verify the FujiSU-signed manager out of the box. Rolling your own? See `docs/BUILD.md`.
 
 ## License
 

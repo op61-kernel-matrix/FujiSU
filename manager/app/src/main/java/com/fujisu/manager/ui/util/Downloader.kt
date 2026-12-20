@@ -65,7 +65,7 @@ fun download(
 
 fun checkNewVersion(preferSpoofed: Boolean? = null): LatestVersionInfo {
     // Next version updates
-    val url = "https://api.github.com/repos/FujiSU/FujiSU/releases/latest"
+    val url = "https://api.github.com/repos/nostasukisumanager/FujiSU/releases/latest"
     // default null value if failed
     val defaultValue = LatestVersionInfo()
     runCatching {

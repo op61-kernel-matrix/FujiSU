@@ -1272,9 +1272,9 @@ fun ContributorsCard() {
         Contributor(
             login = "Nostalgic",
             name = "Nostalgic",
-            githubUrl = "https://github.com/FujiSU",
+            githubUrl = "https://github.com/nostasukisumanager",
             role = stringResource(R.string.contributor_lead_developer),
-            donationUrl = "https://github.com/FujiSU/FujiSU/tree/main#donations"
+            donationUrl = "https://github.com/nostasukisumanager/FujiSU/tree/main#donations"
         ),
         Contributor(
             login = "tiann",
