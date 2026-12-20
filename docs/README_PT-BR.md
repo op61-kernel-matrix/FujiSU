@@ -3,29 +3,29 @@
 ---
 
 <div align="center">
-  <img src="/assets/kernelsu_next.png" width="96" alt="KernelSU Next Logo">
+  <img src="/assets/kernelsu_next.png" width="96" alt="FujiSU Logo">
 
-  <h2>KernelSU Next</h2>
+  <h2>FujiSU</h2>
   <p><strong>Uma solução de root baseada em kernel para dispositivos Android.</strong></p>
 
   <p>
-    <a href="https://github.com/KernelSU-Next/KernelSU-Next/releases/latest">
-      <img src="https://img.shields.io/github/v/release/KernelSU-Next/KernelSU-Next?label=Release&logo=github" alt="Latest Release">
+    <a href="https://github.com/FujiSU/FujiSU/releases/latest">
+      <img src="https://img.shields.io/github/v/release/FujiSU/FujiSU?label=Release&logo=github" alt="Latest Release">
     </a>
-    <a href="https://github.com/KernelSU-Next/KernelSU-Next/releases">
-      <img src="https://img.shields.io/github/downloads/KernelSU-Next/KernelSU-Next/total?label=Downloads&logo=github" alt="Total Downloads">
+    <a href="https://github.com/FujiSU/FujiSU/releases">
+      <img src="https://img.shields.io/github/downloads/FujiSU/FujiSU/total?label=Downloads&logo=github" alt="Total Downloads">
     </a>
-    <a href="https://nightly.link/KernelSU-Next/KernelSU-Next/workflows/build-manager-ci/dev/manager">
+    <a href="https://nightly.link/FujiSU/FujiSU/workflows/build-manager-ci/dev/manager">
       <img src="https://img.shields.io/badge/Nightly%20Release-gray?logo=hackthebox&logoColor=fff" alt="Nightly Build">
     </a>
-    <a href="https://github.com/KernelSU-Next/KernelSU-Next/actions/workflows/build-manager-ci.yml">
-      <img src="https://github.com/KernelSU-Next/KernelSU-Next/actions/workflows/build-manager-ci.yml/badge.svg" alt="Build Status">
+    <a href="https://github.com/FujiSU/FujiSU/actions/workflows/build-manager-ci.yml">
+      <img src="https://github.com/FujiSU/FujiSU/actions/workflows/build-manager-ci.yml/badge.svg" alt="Build Status">
     </a>
     <a href="https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html">
       <img src="https://img.shields.io/badge/License-GPL%20v2-orange.svg?logo=gnu" alt="License: GPL v2">
     </a>
     <a href="/LICENSE">
-      <img src="https://img.shields.io/github/license/KernelSU-Next/KernelSU-Next?logo=gnu" alt="GitHub License">
+      <img src="https://img.shields.io/github/license/FujiSU/FujiSU?logo=gnu" alt="GitHub License">
     </a>
     <a title="Crowdin" target="_blank" href="https://crowdin.com/project/kernelsu-next"><img src="https://badges.crowdin.net/kernelsu-next/localized.svg"></a>
   </p>
@@ -46,18 +46,18 @@
 
 ## ✅ Compatibilidade
 
-O KernelSU Next suporta kernels Android de **4.4 até 6.18**.
+O FujiSU suporta kernels Android de **4.4 até 6.18**.
 
 | Versão do kernel | Notas de suporte |
 |----------------------|-------------------------------------------------------------------------|
 | 5.10+ (GKI 2.0)      | Suporta imagens pré-compiladas e LKM/KMI |
-| 4.19 – 5.4 (GKI 1.0) | Requer o driver KernelSU embutido no kernel |
-| < 4.14 (EOL)         | Requer o driver KernelSU (3.18+ é experimental e pode exigir backports) |
+| 4.19 – 5.4 (GKI 1.0) | Requer o driver FujiSU embutido no kernel |
+| < 4.14 (EOL)         | Requer o driver FujiSU (3.18+ é experimental e pode exigir backports) |
 
 **Arquiteturas suportadas:** `arm64-v8a` e `x86_64`
 
 > [!CAUTION]
-> Versões recentes do kernel implementaram uma mudança quebradora que faz o KernelSU Next falhar e potencialmente disparar um kernel panic em `x86_64`! Verifique o site para obter mais informações!
+> Versões recentes do kernel implementaram uma mudança quebradora que faz o FujiSU falhar e potencialmente disparar um kernel panic em `x86_64`! Verifique o site para obter mais informações!
 
 ---
 
@@ -98,7 +98,7 @@ Se você quiser apoiar o projeto:
 - [Magisk](https://github.com/topjohnwu/Magisk) – Implementação central do root
 - [Genuine](https://github.com/brevent/genuine/) – Validação de assinatura APK v2
 - [Diamorphine](https://github.com/m0nad/Diamorphine) – Técnicas de rootkit
-- [KernelSU](https://github.com/tiann/KernelSU) – A base original que tornou o KernelSU Next possível
-- [Susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu) – Extensão de ocultação do root em nível de kernel para KernelSU
+- [FujiSU](https://github.com/tiann/FujiSU) – A base original que tornou o FujiSU possível
+- [Susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu) – Extensão de ocultação do root em nível de kernel para FujiSU
 - [Susfs4ksu-lkm](https://github.com/inforcqb/susfs4ksu-lkm) – SUSFS portado como módulo de kernel carregável
 

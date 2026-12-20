@@ -3,29 +3,29 @@
 ---
 
 <div align="center">
-  <img src="/assets/kernelsu_next.png" width="96" alt="KernelSU Next Logo">
+  <img src="/assets/kernelsu_next.png" width="96" alt="FujiSU Logo">
 
-  <h2>KernelSU Next</h2>
+  <h2>FujiSU</h2>
   <p><strong>โซลูชันรูทบนพื้นฐานเคอร์เนลสำหรับอุปกรณ์ Android</strong></p>
 
   <p>
-    <a href="https://github.com/KernelSU-Next/KernelSU-Next/releases/latest">
-      <img src="https://img.shields.io/github/v/release/KernelSU-Next/KernelSU-Next?label=Release&logo=github" alt="Latest Release">
+    <a href="https://github.com/FujiSU/FujiSU/releases/latest">
+      <img src="https://img.shields.io/github/v/release/FujiSU/FujiSU?label=Release&logo=github" alt="Latest Release">
     </a>
-    <a href="https://github.com/KernelSU-Next/KernelSU-Next/releases">
-      <img src="https://img.shields.io/github/downloads/KernelSU-Next/KernelSU-Next/total?label=Downloads&logo=github" alt="Total Downloads">
+    <a href="https://github.com/FujiSU/FujiSU/releases">
+      <img src="https://img.shields.io/github/downloads/FujiSU/FujiSU/total?label=Downloads&logo=github" alt="Total Downloads">
     </a>
-    <a href="https://nightly.link/KernelSU-Next/KernelSU-Next/workflows/build-manager-ci/dev/manager">
+    <a href="https://nightly.link/FujiSU/FujiSU/workflows/build-manager-ci/dev/manager">
       <img src="https://img.shields.io/badge/Nightly%20Release-gray?logo=hackthebox&logoColor=fff" alt="Nightly Build">
     </a>
-    <a href="https://github.com/KernelSU-Next/KernelSU-Next/actions/workflows/build-manager-ci.yml">
-      <img src="https://github.com/KernelSU-Next/KernelSU-Next/actions/workflows/build-manager-ci.yml/badge.svg" alt="Build Status">
+    <a href="https://github.com/FujiSU/FujiSU/actions/workflows/build-manager-ci.yml">
+      <img src="https://github.com/FujiSU/FujiSU/actions/workflows/build-manager-ci.yml/badge.svg" alt="Build Status">
     </a>
     <a href="https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html">
       <img src="https://img.shields.io/badge/License-GPL%20v2-orange.svg?logo=gnu" alt="License: GPL v2">
     </a>
     <a href="/LICENSE">
-      <img src="https://img.shields.io/github/license/KernelSU-Next/KernelSU-Next?logo=gnu" alt="GitHub License">
+      <img src="https://img.shields.io/github/license/FujiSU/FujiSU?logo=gnu" alt="GitHub License">
     </a>
     <a title="Crowdin" target="_blank" href="https://crowdin.com/project/kernelsu-next"><img src="https://badges.crowdin.net/kernelsu-next/localized.svg"></a>
   </p>
@@ -46,18 +46,18 @@
 
 ## ✅ ความเข้ากันได้
 
-KernelSU Next รองรับเคอร์เนล Android ตั้งแต่ **4.4 ถึง 6.18**
+FujiSU รองรับเคอร์เนล Android ตั้งแต่ **4.4 ถึง 6.18**
 
 | เวอร์ชันเคอร์เนล | หมายเหตุการรองรับ |
 |----------------------|-------------------------------------------------------------------------|
 | 5.10+ (GKI 2.0)      | รองรับภาพที่สร้างไว้ล่วงหน้าและ LKM/KMI |
-| 4.19 – 5.4 (GKI 1.0) | ต้องมีไดรเวอร์ KernelSU ที่ฝังอยู่ในเคอร์เนล |
-| < 4.14 (EOL)         | ต้องมีไดรเวอร์ KernelSU (3.18+ ยังเป็นเวอร์ชันทดลอง และอาจต้องมี backport) |
+| 4.19 – 5.4 (GKI 1.0) | ต้องมีไดรเวอร์ FujiSU ที่ฝังอยู่ในเคอร์เนล |
+| < 4.14 (EOL)         | ต้องมีไดรเวอร์ FujiSU (3.18+ ยังเป็นเวอร์ชันทดลอง และอาจต้องมี backport) |
 
 **สถาปัตยกรรมที่รองรับ:** `arm64-v8a` และ `x86_64`
 
 > [!CAUTION]
-> เวอร์ชันเคอร์เนลล่าสุดได้มีการเปลี่ยนแปลงที่ทำให้ KernelSU Next ล้มเหลว และอาจก่อให้เกิด kernel panic บน `x86_64`! กรุณาตรวจสอบเว็บไซต์เพื่อข้อมูลเพิ่มเติม!
+> เวอร์ชันเคอร์เนลล่าสุดได้มีการเปลี่ยนแปลงที่ทำให้ FujiSU ล้มเหลว และอาจก่อให้เกิด kernel panic บน `x86_64`! กรุณาตรวจสอบเว็บไซต์เพื่อข้อมูลเพิ่มเติม!
 
 ---
 
@@ -98,7 +98,7 @@ KernelSU Next รองรับเคอร์เนล Android ตั้งแ
 - [Magisk](https://github.com/topjohnwu/Magisk) – การใช้งาน root หลัก
 - [Genuine](https://github.com/brevent/genuine/) – การตรวจสอบลายเซ็น APK v2
 - [Diamorphine](https://github.com/m0nad/Diamorphine) – เทคนิค rootkit
-- [KernelSU](https://github.com/tiann/KernelSU) – ฐานดั้งเดิมที่ทำให้ KernelSU Next เกิดขึ้นได้
-- [Susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu) – ส่วนขยายการปกปิด root ระดับเคอร์เนลสำหรับ KernelSU
+- [FujiSU](https://github.com/tiann/FujiSU) – ฐานดั้งเดิมที่ทำให้ FujiSU เกิดขึ้นได้
+- [Susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu) – ส่วนขยายการปกปิด root ระดับเคอร์เนลสำหรับ FujiSU
 - [Susfs4ksu-lkm](https://github.com/inforcqb/susfs4ksu-lkm) – SUSFS ที่ถูก port เป็นโมดูลเคอร์เนลแบบโหลดได้
 

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
-/* patch_memory.h - arbitrary kernel text patching (ported from KernelSU/SukiSU).
+/* patch_memory.h - arbitrary kernel text patching (ported from FujiSU/SukiSU).
  * Copyright (C) 2023 bmax121. All Rights Reserved. */
 
 #ifndef __SUSFS_PATCH_MEMORY_H

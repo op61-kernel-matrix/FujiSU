@@ -64,7 +64,7 @@
  *
  * ---- the namespace that matters, and why identity is remembered as well
  *
- * KernelSU mounts module content into the ZYGOTE's mount namespace, because that
+ * FujiSU mounts module content into the ZYGOTE's mount namespace, because that
  * is the namespace every app is forked into.  The same filesystem is therefore a
  * different mount OBJECT there, with an id of its own - measured on this device:
  * /data/adb/modules/meta-overlayfs/mnt is id 2000000000 in the init namespace and
@@ -94,7 +94,7 @@
  *     fdinfo/statx keep naming a mount line the caller can still see.
  *
  * Known blind spots of the scan:
- *   - overlayfs mounts that KernelSU places on /system have d_path "/system"
+ *   - overlayfs mounts that FujiSU places on /system have d_path "/system"
  *     and mnt_devname "overlay", so they are NOT recognised; only intercepting
  *     vfs_create_mount()/clone_mnt() by su domain (upstream's group (1)) would
  *     catch those;
@@ -201,7 +201,7 @@ static unsigned long param_min_mnt_id = DEFAULT_KSU_MNT_ID;
 module_param_named(min_mnt_id, param_min_mnt_id, ulong, 0644);
 
 /* SELinux context of the su/ksu domain, resolved to a sid at init.  Keep in sync
- * with susfs_avc_spoof.c's avc_su_ctx ("u:r:ksu:s0", the SukiSU variant; stock KernelSU
+ * with susfs_avc_spoof.c's avc_su_ctx ("u:r:ksu:s0", the SukiSU variant; stock FujiSU
  * is "u:r:su:s0", override with susfs_guard_lkm.su_ctx=u:r:su:s0). */
 static char param_su_ctx[128] = "u:r:ksu:s0";
 module_param_string(su_ctx, param_su_ctx, sizeof(param_su_ctx), 0644);
@@ -1255,10 +1255,10 @@ static bool sus_mount_show_armed[SUS_MOUNT_SHOW_N];
  * One test, used by both the enable-time scan and the mount-time hook so the two cannot
  * drift: ours when the source string (mnt_devname) or the mountpoint path starts with one of
  * the PREFIXES below.  Runtime configurable - it used to be a hardcoded "/data/adb/"
- * (KernelSU's module store), which never matched a container (proot/chroot) mounting
+ * (FujiSU's module store), which never matched a container (proot/chroot) mounting
  * tmpfs/proc/sysfs/devpts at, say, /data/local/tmp/ubuntu2/dev (see the command surface
  * below).  Anchored (strncmp), never a substring search: a devname such as
- * "/mnt/media_rw/x/data/adb/y" is not a KernelSU mount, and matching those hid unrelated
+ * "/mnt/media_rw/x/data/adb/y" is not a FujiSU mount, and matching those hid unrelated
  * mounts (measured: a mount whose source was "x/data/adb/y" disappeared for non-su readers).
  * Changing the list rescans the current namespace, so an already-mounted path is picked up
  * without re-enabling (later ones come from the attach_recursive_mnt hook); entries recorded
@@ -1832,7 +1832,7 @@ static int sus_mount_scan_ns(struct mnt_namespace *ns, char *buf, unsigned long 
         /* The iterator already filtered cursors and stale mounts. */
         /* Anything already carrying a KSU-range id: the idempotency guard for a re-enable (a
          * second id for the same mount would leak the first for its lifetime) AND the cover
-         * for KernelSU's own mounts, which this kernel already hands such an id to - measured
+         * for FujiSU's own mounts, which this kernel already hands such an id to - measured
          * on this device: exactly one, the meta-overlayfs loop mount at 2000000000.  Their
          * line is skipped by the id alone, so they need the same "id the app may see" mapping
          * or fdinfo/statx print a number mountinfo no longer lists.  Compares against the
@@ -2085,7 +2085,7 @@ int susfs_sus_mount_init(void)
         param_min_mnt_id = DEFAULT_KSU_MNT_ID;
     }
 
-    SUSFS_LOGI("sus_mount: su ctx \"%s\" -> sid %u (stock KernelSU uses \"u:r:su:s0\", override with susfs_guard_lkm.su_ctx)\n",
+    SUSFS_LOGI("sus_mount: su ctx \"%s\" -> sid %u (stock FujiSU uses \"u:r:su:s0\", override with susfs_guard_lkm.su_ctx)\n",
             param_su_ctx, su_sid);
     if (!pfn_security_cred_getsecid)
         pr_warn("sus_mount: security_cred_getsecid not found - no su-domain gating, KSU mounts will be hidden from EVERY process including su\n");
@@ -2126,7 +2126,7 @@ int susfs_sus_mount_init(void)
     SUSFS_LOGI("sus_mount: disabled by default (enable via CMD_SUSFS_HIDE_SUS_MNTS_FOR_NON_SU_PROCS)\n");
 
     /* Which mounts count as ours, before anything looks at them: the built-in default
-     * is KernelSU's module store.  The list is runtime configurable (hide_mounts /
+     * is FujiSU's module store.  The list is runtime configurable (hide_mounts /
      * /proc/susfs_hide_mounts) - a container at /data/local/tmp/ubuntu2 needs its own
      * prefix to be hidden at all. */
     {

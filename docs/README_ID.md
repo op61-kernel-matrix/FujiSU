@@ -3,29 +3,29 @@
 ---
 
 <div align="center">
-  <img src="/assets/kernelsu_next.png" width="96" alt="KernelSU Next Logo">
+  <img src="/assets/kernelsu_next.png" width="96" alt="FujiSU Logo">
 
-  <h2>KernelSU Next</h2>
+  <h2>FujiSU</h2>
   <p><strong>Solusi root berbasis kernel untuk perangkat Android.</strong></p>
 
   <p>
-    <a href="https://github.com/KernelSU-Next/KernelSU-Next/releases/latest">
-      <img src="https://img.shields.io/github/v/release/KernelSU-Next/KernelSU-Next?label=Release&logo=github" alt="Latest Release">
+    <a href="https://github.com/FujiSU/FujiSU/releases/latest">
+      <img src="https://img.shields.io/github/v/release/FujiSU/FujiSU?label=Release&logo=github" alt="Latest Release">
     </a>
-    <a href="https://github.com/KernelSU-Next/KernelSU-Next/releases">
-      <img src="https://img.shields.io/github/downloads/KernelSU-Next/KernelSU-Next/total?label=Downloads&logo=github" alt="Total Downloads">
+    <a href="https://github.com/FujiSU/FujiSU/releases">
+      <img src="https://img.shields.io/github/downloads/FujiSU/FujiSU/total?label=Downloads&logo=github" alt="Total Downloads">
     </a>
-    <a href="https://nightly.link/KernelSU-Next/KernelSU-Next/workflows/build-manager-ci/dev/manager">
+    <a href="https://nightly.link/FujiSU/FujiSU/workflows/build-manager-ci/dev/manager">
       <img src="https://img.shields.io/badge/Nightly%20Release-gray?logo=hackthebox&logoColor=fff" alt="Nightly Build">
     </a>
-    <a href="https://github.com/KernelSU-Next/KernelSU-Next/actions/workflows/build-manager-ci.yml">
-      <img src="https://github.com/KernelSU-Next/KernelSU-Next/actions/workflows/build-manager-ci.yml/badge.svg" alt="Build Status">
+    <a href="https://github.com/FujiSU/FujiSU/actions/workflows/build-manager-ci.yml">
+      <img src="https://github.com/FujiSU/FujiSU/actions/workflows/build-manager-ci.yml/badge.svg" alt="Build Status">
     </a>
     <a href="https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html">
       <img src="https://img.shields.io/badge/License-GPL%20v2-orange.svg?logo=gnu" alt="License: GPL v2">
     </a>
     <a href="/LICENSE">
-      <img src="https://img.shields.io/github/license/KernelSU-Next/KernelSU-Next?logo=gnu" alt="GitHub License">
+      <img src="https://img.shields.io/github/license/FujiSU/FujiSU?logo=gnu" alt="GitHub License">
     </a>
     <a title="Crowdin" target="_blank" href="https://crowdin.com/project/kernelsu-next"><img src="https://badges.crowdin.net/kernelsu-next/localized.svg"></a>
   </p>
@@ -46,18 +46,18 @@
 
 ## ✅ Kompatibilitas
 
-KernelSU Next mendukung kernel Android dari **4.4 hingga 6.18**.
+FujiSU mendukung kernel Android dari **4.4 hingga 6.18**.
 
 | Versi kernel | Catatan dukungan |
 |----------------------|-------------------------------------------------------------------------|
 | 5.10+ (GKI 2.0)      | Mendukung gambar yang telah dibuat sebelumnya dan LKM/KMI |
-| 4.19 – 5.4 (GKI 1.0) | Membutuhkan driver KernelSU yang tertanam di kernel |
-| < 4.14 (EOL)         | Membutuhkan driver KernelSU (3.18+ masih eksperimental dan mungkin perlu backport) |
+| 4.19 – 5.4 (GKI 1.0) | Membutuhkan driver FujiSU yang tertanam di kernel |
+| < 4.14 (EOL)         | Membutuhkan driver FujiSU (3.18+ masih eksperimental dan mungkin perlu backport) |
 
 **Arsitektur yang didukung:** `arm64-v8a` dan `x86_64`
 
 > [!CAUTION]
-> Versi kernel terbaru telah menerapkan perubahan yang merusak yang menyebabkan KernelSU Next gagal dan berpotensi memicu kernel panic pada `x86_64`! Periksa situs web untuk informasi lebih lanjut!
+> Versi kernel terbaru telah menerapkan perubahan yang merusak yang menyebabkan FujiSU gagal dan berpotensi memicu kernel panic pada `x86_64`! Periksa situs web untuk informasi lebih lanjut!
 
 ---
 
@@ -98,7 +98,7 @@ Jika Anda ingin mendukung proyek ini:
 - [Magisk](https://github.com/topjohnwu/Magisk) – Implementasi root inti
 - [Genuine](https://github.com/brevent/genuine/) – Validasi tanda tangan APK v2
 - [Diamorphine](https://github.com/m0nad/Diamorphine) – Teknik rootkit
-- [KernelSU](https://github.com/tiann/KernelSU) – Basis asli yang membuat KernelSU Next mungkin terjadi
-- [Susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu) – Ekstensi penyembunyian root level kernel untuk KernelSU
+- [FujiSU](https://github.com/tiann/FujiSU) – Basis asli yang membuat FujiSU mungkin terjadi
+- [Susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu) – Ekstensi penyembunyian root level kernel untuk FujiSU
 - [Susfs4ksu-lkm](https://github.com/inforcqb/susfs4ksu-lkm) – SUSFS yang diporting sebagai modul kernel yang dapat dimuat
 

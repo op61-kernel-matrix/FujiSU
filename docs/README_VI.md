@@ -3,29 +3,29 @@
 ---
 
 <div align="center">
-  <img src="/assets/kernelsu_next.png" width="96" alt="KernelSU Next Logo">
+  <img src="/assets/kernelsu_next.png" width="96" alt="FujiSU Logo">
 
-  <h2>KernelSU Next</h2>
+  <h2>FujiSU</h2>
   <p><strong>Giải pháp root dựa trên kernel cho thiết bị Android.</strong></p>
 
   <p>
-    <a href="https://github.com/KernelSU-Next/KernelSU-Next/releases/latest">
-      <img src="https://img.shields.io/github/v/release/KernelSU-Next/KernelSU-Next?label=Release&logo=github" alt="Latest Release">
+    <a href="https://github.com/FujiSU/FujiSU/releases/latest">
+      <img src="https://img.shields.io/github/v/release/FujiSU/FujiSU?label=Release&logo=github" alt="Latest Release">
     </a>
-    <a href="https://github.com/KernelSU-Next/KernelSU-Next/releases">
-      <img src="https://img.shields.io/github/downloads/KernelSU-Next/KernelSU-Next/total?label=Downloads&logo=github" alt="Total Downloads">
+    <a href="https://github.com/FujiSU/FujiSU/releases">
+      <img src="https://img.shields.io/github/downloads/FujiSU/FujiSU/total?label=Downloads&logo=github" alt="Total Downloads">
     </a>
-    <a href="https://nightly.link/KernelSU-Next/KernelSU-Next/workflows/build-manager-ci/dev/manager">
+    <a href="https://nightly.link/FujiSU/FujiSU/workflows/build-manager-ci/dev/manager">
       <img src="https://img.shields.io/badge/Nightly%20Release-gray?logo=hackthebox&logoColor=fff" alt="Nightly Build">
     </a>
-    <a href="https://github.com/KernelSU-Next/KernelSU-Next/actions/workflows/build-manager-ci.yml">
-      <img src="https://github.com/KernelSU-Next/KernelSU-Next/actions/workflows/build-manager-ci.yml/badge.svg" alt="Build Status">
+    <a href="https://github.com/FujiSU/FujiSU/actions/workflows/build-manager-ci.yml">
+      <img src="https://github.com/FujiSU/FujiSU/actions/workflows/build-manager-ci.yml/badge.svg" alt="Build Status">
     </a>
     <a href="https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html">
       <img src="https://img.shields.io/badge/License-GPL%20v2-orange.svg?logo=gnu" alt="License: GPL v2">
     </a>
     <a href="/LICENSE">
-      <img src="https://img.shields.io/github/license/KernelSU-Next/KernelSU-Next?logo=gnu" alt="GitHub License">
+      <img src="https://img.shields.io/github/license/FujiSU/FujiSU?logo=gnu" alt="GitHub License">
     </a>
     <a title="Crowdin" target="_blank" href="https://crowdin.com/project/kernelsu-next"><img src="https://badges.crowdin.net/kernelsu-next/localized.svg"></a>
   </p>
@@ -46,18 +46,18 @@
 
 ## ✅ Tương thích
 
-KernelSU Next hỗ trợ các kernel Android từ **4.4 đến 6.18**.
+FujiSU hỗ trợ các kernel Android từ **4.4 đến 6.18**.
 
 | Phiên bản kernel | Ghi chú hỗ trợ |
 |----------------------|-------------------------------------------------------------------------|
 | 5.10+ (GKI 2.0)      | Hỗ trợ hình ảnh đã biên dịch sẵn và LKM/KMI |
-| 4.19 – 5.4 (GKI 1.0) | Yêu cầu trình điều khiển KernelSU được nhúng vào kernel |
-| < 4.14 (EOL)         | Yêu cầu trình điều khiển KernelSU (3.18+ là bản thử nghiệm và có thể cần backport) |
+| 4.19 – 5.4 (GKI 1.0) | Yêu cầu trình điều khiển FujiSU được nhúng vào kernel |
+| < 4.14 (EOL)         | Yêu cầu trình điều khiển FujiSU (3.18+ là bản thử nghiệm và có thể cần backport) |
 
 **Kiến trúc được hỗ trợ:** `arm64-v8a` và `x86_64`
 
 > [!CAUTION]
-> Các phiên bản kernel gần đây đã áp dụng một thay đổi phá vỡ khiến KernelSU Next thất bại và có thể kích hoạt kernel panic trên `x86_64`! Hãy kiểm tra trang web để biết thêm thông tin!
+> Các phiên bản kernel gần đây đã áp dụng một thay đổi phá vỡ khiến FujiSU thất bại và có thể kích hoạt kernel panic trên `x86_64`! Hãy kiểm tra trang web để biết thêm thông tin!
 
 ---
 
@@ -98,7 +98,7 @@ Nếu bạn muốn hỗ trợ dự án:
 - [Magisk](https://github.com/topjohnwu/Magisk) – Triển khai root cốt lõi
 - [Genuine](https://github.com/brevent/genuine/) – Xác thực chữ ký APK v2
 - [Diamorphine](https://github.com/m0nad/Diamorphine) – Kỹ thuật rootkit
-- [KernelSU](https://github.com/tiann/KernelSU) – Nền tảng gốc khiến KernelSU Next trở nên khả thi
-- [Susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu) – Tiện ích ẩn root ở cấp kernel cho KernelSU
+- [FujiSU](https://github.com/tiann/FujiSU) – Nền tảng gốc khiến FujiSU trở nên khả thi
+- [Susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu) – Tiện ích ẩn root ở cấp kernel cho FujiSU
 - [Susfs4ksu-lkm](https://github.com/inforcqb/susfs4ksu-lkm) – SUSFS được port sang dạng mô-đun kernel có thể tải
 

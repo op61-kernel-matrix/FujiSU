@@ -40,9 +40,9 @@ pub fn run(package_name: &String, kmi: Option<String>, allow_shell: bool) -> Res
     info!("late-load command triggered!");
     dump_process_info("late-load start");
 
-    // 1. Check if KernelSU is already loaded
+    // 1. Check if FujiSU is already loaded
     if ksuinit::has_kernelsu() {
-        info!("KernelSU already loaded, skip loading ko");
+        info!("FujiSU already loaded, skip loading ko");
     } else {
         // 2. Detect current KMI version
         let kmi = kmi.map_or_else(
@@ -139,13 +139,13 @@ pub fn run(package_name: &String, kmi: Option<String>, allow_shell: bool) -> Res
     init_event::run_stage("boot-completed", ScriptWait::NoWait);
 
     // 14. Restart Manager so it gets a fresh ksu fd from the newly loaded kernel module
-    info!("Restarting KernelSU Next Manager {package_name}...");
+    info!("Restarting FujiSU Manager {package_name}...");
     let _ = Command::new("am").args(["force-stop", package_name]).status();
     let _ = Command::new("am")
         .args([
             "start",
             "-n",
-            &format!("{package_name}/com.rifsxd.ksunext.ui.MainActivity"),
+            &format!("{package_name}/com.fujisu.manager.ui.MainActivity"),
         ])
         .status();
 

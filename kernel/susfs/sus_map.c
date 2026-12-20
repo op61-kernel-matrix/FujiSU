@@ -221,9 +221,9 @@ static bool sus_map_lookup(unsigned long ino, dev_t dev)
  *
  * Upstream hides behind SUSFS_IS_INODE_SUS_MAP() -> susfs_is_current_proc_umounted_app()
  * = (test_thread_flag(TIF_PROC_UMOUNTED) && current_uid().val >= 10000): apps only - and only the
- * ones KernelSU umounts modules for - so root/init and a su-granted app see the real mapping.
- * TIF_PROC_UMOUNTED is set by the SUSFS-patched KernelSU, which this LKM is not, so the same
- * question is put to KernelSU directly (ksu_umount_gate.h, issue #34); the plain `uid >= 10000`
+ * ones FujiSU umounts modules for - so root/init and a su-granted app see the real mapping.
+ * TIF_PROC_UMOUNTED is set by the SUSFS-patched FujiSU, which this LKM is not, so the same
+ * question is put to FujiSU directly (ksu_umount_gate.h, issue #34); the plain `uid >= 10000`
  * proxy this replaces hid from the manager and from su-granted apps too.
  * Configuration stays ungated: the supercall and map_ino are rule management. */
 static bool sus_map_gate_ok(void)

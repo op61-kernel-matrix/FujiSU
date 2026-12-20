@@ -90,11 +90,11 @@
 
 /* Upstream's app threshold (susfs_def.h:122-125: TIF_PROC_UMOUNTED && current_uid().val >= 10000) is not a macro any
  * more: both gates that used it now go through susfs_is_current_proc_umounted_app(), whose uid half is that same literal
- * 10000 (ksu_umount_gate.h) and whose other half is KernelSU's answer. */
+ * 10000 (ksu_umount_gate.h) and whose other half is FujiSU's answer. */
 
-/* SELinux context of the su/ksu domain, resolved to a sid at init.  Upstream gets the sid from KernelSU itself
+/* SELinux context of the su/ksu domain, resolved to a sid at init.  Upstream gets the sid from FujiSU itself
  * (susfs_set_sid(KERNEL_SU_CONTEXT, &susfs_ksu_sid), 10_enable_susfs_for_ksu.patch:2496); an LKM has to resolve the
- * string.  "u:r:ksu:s0" is the SukiSU variant this device runs (KERNEL_SU_DOMAIN "ksu"), stock KernelSU uses
+ * string.  "u:r:ksu:s0" is the SukiSU variant this device runs (KERNEL_SU_DOMAIN "ksu"), stock FujiSU uses
  * "u:r:su:s0" - override with susfs_guard_lkm.or_su_ctx.  Kept separate from sus_mount's su_ctx and avc_spoof's
  * avc_su_ctx: parameters are per name, and defaulting to the wrong domain must not change other features' gating. */
 static char or_su_ctx[128] = "u:r:ksu:s0";
@@ -200,7 +200,7 @@ static void or_resolve_su_sid(void)
 		or_su_sid = 0;
 		return;
 	}
-	SUSFS_LOGI("open_redirect: su ctx \"%s\" -> sid %u (stock KernelSU uses \"u:r:su:s0\", override with susfs_guard_lkm.or_su_ctx)\n",
+	SUSFS_LOGI("open_redirect: su ctx \"%s\" -> sid %u (stock FujiSU uses \"u:r:su:s0\", override with susfs_guard_lkm.or_su_ctx)\n",
 		or_su_ctx, or_su_sid);
 }
 
@@ -220,8 +220,8 @@ static __nocfi bool or_in_su_domain(void)
 }
 
 /* Upstream's reverse-disguise gate, verbatim in shape: SUSFS_IS_INODE_OPEN_REDIRECT (susfs_def.h:148-151) = flag bit AND
- * susfs_is_current_proc_umounted_app().  TIF_PROC_UMOUNTED is set by the SUSFS-patched KernelSU, which this kernel does not
- * have, so the app half is KernelSU's own ksu_uid_should_umount() answer (ksu_umount_gate.h, issue #34) rather than the
+ * susfs_is_current_proc_umounted_app().  TIF_PROC_UMOUNTED is set by the SUSFS-patched FujiSU, which this kernel does not
+ * have, so the app half is FujiSU's own ksu_uid_should_umount() answer (ksu_umount_gate.h, issue #34) rather than the
  * `uid >= 10000` proxy that also covered the manager and su-granted apps. */
 static bool or_reverse_visible(void)
 {
@@ -1375,7 +1375,7 @@ static int or_add(const char *target, const char *redirected, int scheme)
 		return -EINVAL;
 	}
 
-	/* Schemes 1 and 2 are decisions about the KernelSU su domain.  Upstream always has that sid (KernelSU hands it
+	/* Schemes 1 and 2 are decisions about the FujiSU su domain.  Upstream always has that sid (FujiSU hands it
 	 * over at setuid-hook setup), an LKM resolves the context itself - and if it does not resolve, "not in su domain"
 	 * is true for the su process too, i.e. the one process the rule exists to spare would be redirected.  Refuse. */
 	if (scheme == UID_ROOT_PROC_EXCEPT_SU_PROC ||

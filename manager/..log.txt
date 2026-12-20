@@ -1,0 +1,103 @@
+Picked up JAVA_TOOL_OPTIONS: --enable-native-access=ALL-UNNAMED
+Starting a Gradle Daemon, 5 incompatible and 1 stopped Daemons could not be reused, use --status for details
+Type-safe project accessors is an incubating feature.
+
+> Configure project :app
+WARNING: The option setting 'android.enableAppCompileTimeRClass=true' is experimental.
+The current default is 'false'.
+WARNING: The option setting 'android.r8.maxWorkers=4' is experimental.
+The current default is '1'.
+Apksign fallbacks to use debug singature as null does not exist
+Warning: SDK processing. This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.
+
+> Task :app:mergeScripts UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:compileDebugAidl UP-TO-DATE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:processDebugNavigationResources
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:mergeDebugShaders UP-TO-DATE
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:parseDebugLocalResources
+> Task :app:compressDebugAssets UP-TO-DATE
+> Task :app:desugarDebugFileDependencies UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:generateDebugRFile
+> Task :app:mapDebugSourceSetPaths
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:mergeDebugResources
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:checkDebugDuplicateClasses UP-TO-DATE
+> Task :app:mergeExtDexDebug UP-TO-DATE
+> Task :app:mergeLibDexDebug UP-TO-DATE
+> Task :app:configureCMakeDebug[arm64-v8a]
+> Task :app:buildCMakeDebug[arm64-v8a]
+> Task :app:configureCMakeDebug[riscv64]
+> Task :app:buildCMakeDebug[riscv64]
+> Task :app:configureCMakeDebug[x86_64]
+> Task :app:buildCMakeDebug[x86_64]
+> Task :app:mergeDebugJniLibFolders UP-TO-DATE
+> Task :app:mergeDebugNativeLibs UP-TO-DATE
+> Task :app:stripDebugDebugSymbols UP-TO-DATE
+> Task :app:validateSigningDebug UP-TO-DATE
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions UP-TO-DATE
+warn: removing resource com.fujisu.manager:string/install_block_modules without required default value.
+warn: removing resource com.fujisu.manager:string/install_block_modules_invalid without required default value.
+warn: removing resource com.fujisu.manager:string/install_block_modules_list without required default value.
+warn: removing resource com.fujisu.manager:string/install_block_modules_summary without required default value.
+warn: removing resource com.fujisu.manager:string/install_block_modules_warning without required default value.
+warn: removing resource com.fujisu.manager:string/susfs_already_loaded without required default value.
+
+> Task :app:processDebugResources
+> Task :app:kspDebugKotlin
+
+> Task :app:compileDebugKotlin FAILED
+e: file:///C:/Users/SANDIP/Documents/kimi/tasks/2026-12-21/00-19-09-af7084a3/FujiSU/manager/app/src/main/java/com/fujisu/manager/ui/screen/Settings.kt:525:35 Unresolved reference 'rememberSelectKmiDialog'.
+e: file:///C:/Users/SANDIP/Documents/kimi/tasks/2026-12-21/00-19-09-af7084a3/FujiSU/manager/app/src/main/java/com/fujisu/manager/ui/screen/Settings.kt:525:61 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///C:/Users/SANDIP/Documents/kimi/tasks/2026-12-21/00-19-09-af7084a3/FujiSU/manager/app/src/main/java/com/fujisu/manager/ui/screen/Settings.kt:527:35 Argument type mismatch: actual type is 'Any', but 'String?' was expected.
+e: file:///C:/Users/SANDIP/Documents/kimi/tasks/2026-12-21/00-19-09-af7084a3/FujiSU/manager/app/src/main/java/com/fujisu/manager/ui/screen/Settings.kt:571:32 Unresolved reference 'rememberSelectKmiDialog'.
+e: file:///C:/Users/SANDIP/Documents/kimi/tasks/2026-12-21/00-19-09-af7084a3/FujiSU/manager/app/src/main/java/com/fujisu/manager/ui/screen/Settings.kt:571:58 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///C:/Users/SANDIP/Documents/kimi/tasks/2026-12-21/00-19-09-af7084a3/FujiSU/manager/app/src/main/java/com/fujisu/manager/ui/screen/Settings.kt:572:22 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///C:/Users/SANDIP/Documents/kimi/tasks/2026-12-21/00-19-09-af7084a3/FujiSU/manager/app/src/main/java/com/fujisu/manager/ui/screen/Settings.kt:572:22 Unresolved reference. None of the following candidates is applicable because of a receiver type mismatch:
+fun <T, R> T.let(block: (T) -> R): R
+    [R|Contract description]
+     <
+        CallsInPlace(block, EXACTLY_ONCE)
+    >
+
+[Incubating] Problems report is available at: file:///C:/Users/SANDIP/Documents/kimi/tasks/2026-12-21/00-19-09-af7084a3/FujiSU/manager/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileDebugKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to generate a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.2.0/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 47s
+41 actionable tasks: 17 executed, 24 up-to-date

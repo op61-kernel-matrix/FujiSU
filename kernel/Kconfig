@@ -1,7 +1,7 @@
-menu "KernelSU"
+menu "FujiSU"
 
 config KSU
-	tristate "KernelSU function support"
+	tristate "FujiSU function support"
 	depends on KPROBES && EXT4_FS
 	default y
 	help
@@ -12,14 +12,14 @@ config KSU
 	  module will be called kernelsu.
 
 config KSU_DEBUG
-	bool "KernelSU debug mode"
+	bool "FujiSU debug mode"
 	depends on KSU
 	default n
 	help
-	  Enable KernelSU debug mode.
+	  Enable FujiSU debug mode.
 
 config KSU_DISABLE_MANAGER
-	bool "Disable KernelSU manager integration"
+	bool "Disable FujiSU manager integration"
 	depends on KSU
 	default n
 	help
@@ -27,7 +27,7 @@ config KSU_DISABLE_MANAGER
 	  Root will be used in place of manager-only functionality.
 
 config KSU_DISABLE_POLICY
-	bool "Disable KernelSU policy profiles"
+	bool "Disable FujiSU policy profiles"
 	depends on KSU
 	default n
 	help

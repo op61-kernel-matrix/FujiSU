@@ -28,7 +28,7 @@ static inline bool susfs_hide_name_decide_core(const char *name)
 
 	/* Substring form for the names whose prefix differs from the list above.  Measured: with the prefix rules alone a
 	 * 257 -> 7 sweep left anon_ksu_fops, anon_ksu_ioctl(.cfi_jt), anon_ksu_release(.cfi_jt), setup_ksu_cred and
-	 * is_task_ksu_domain visible - each a plain "KernelSU is loaded here" tell in /proc/kallsyms. */
+	 * is_task_ksu_domain visible - each a plain "FujiSU is loaded here" tell in /proc/kallsyms. */
 	if (strstr(name, "ksu") || strstr(name, "susfs"))
 		return true;
 

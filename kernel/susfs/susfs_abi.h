@@ -48,7 +48,7 @@
  *   ksu_susfs/jni/includes/susfs_defs.h:16   #define ERR_CMD_NOT_SUPPORTED 126
  *   ksu_susfs/jni/includes/susfs_defs.h:18   PRT_MSG_IF_CMD_NOT_SUPPORTED(err, cmd)
  *   ksu_susfs/jni/features/sus_map.c:51-53   info.err = ERR_CMD_NOT_SUPPORTED; syscall(...); PRT
- *   KernelSU/10_enable_susfs_for_ksu.patch:2925-2926  default: return -EINVAL, payload untouched
+ *   FujiSU/10_enable_susfs_for_ksu.patch:2925-2926  default: return -EINVAL, payload untouched
  * The kernel half of the contract is only "do not write err for a command you do not handle"; susfs_supercall.c mirrors
  * it (the kprobe does not hijack a command susfs_cmd_handled() rejects and writes nothing).  Userspace defines it only. */
 #define ERR_CMD_NOT_SUPPORTED 126

@@ -5,7 +5,7 @@ use std::process::Command;
 
 use crate::utils;
 
-/// Find PIDs of processes running in the KernelSU su domain (u:r:ksu:s0).
+/// Find PIDs of processes running in the FujiSU su domain (u:r:ksu:s0).
 /// Returns a list of PIDs excluding our own.
 fn find_su_domain_pids() -> Vec<i32> {
     let my_pid = std::process::id() as i32;
@@ -36,7 +36,7 @@ fn find_su_domain_pids() -> Vec<i32> {
     pids
 }
 
-/// Find PIDs holding KernelSU driver, wrapper or UID policy file descriptors.
+/// Find PIDs holding FujiSU driver, wrapper or UID policy file descriptors.
 /// Returns a list of PIDs excluding our own.
 fn find_ksu_fd_holders() -> Vec<i32> {
     let my_pid = std::process::id() as i32;
@@ -86,7 +86,7 @@ fn kill_pids(pids: &[i32], signal: i32) {
     }
 }
 
-/// Close KernelSU driver, wrapper and UID policy fds held by the current process.
+/// Close FujiSU driver, wrapper and UID policy fds held by the current process.
 fn close_ksu_fds() {
     let Ok(entries) = fs::read_dir("/proc/self/fd") else {
         return;
@@ -112,7 +112,7 @@ fn close_ksu_fds() {
 }
 
 pub fn unload() -> Result<()> {
-    info!("unload: starting KernelSU unload sequence");
+    info!("unload: starting FujiSU unload sequence");
 
     // 0. Switch cgroups so we don't get killed along with our parent shell
     utils::switch_cgroups();
@@ -142,7 +142,7 @@ pub fn unload() -> Result<()> {
         kill_pids(&fd_pids, libc::SIGKILL);
     }
 
-    // 3. Close all our own KernelSU fds
+    // 3. Close all our own FujiSU fds
     info!("unload: closing all ksu fds...");
     close_ksu_fds();
 

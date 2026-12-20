@@ -1,1 +1,1 @@
-# KernelSU-Next installer/uninstaller script
+# FujiSU installer/uninstaller script

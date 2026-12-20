@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0 */
 /*
- * lsm_hook.c - runtime LSM hook installation (ported from KernelSU/SukiSU hook/lsm_hook.c).
+ * lsm_hook.c - runtime LSM hook installation (ported from FujiSU/SukiSU hook/lsm_hook.c).
  * Both mechanisms write through ksu_patch_text(): every word they touch is read-only text, and the
  * replacement lives in module .text, so a patch has to go through stop_machine.
  *

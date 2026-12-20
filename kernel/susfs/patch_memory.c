@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
-/* patch_memory.c - arbitrary kernel address modification (ported from KernelSU/SukiSU hook/arm64/patch_memory.c).
+/* patch_memory.c - arbitrary kernel address modification (ported from FujiSU/SukiSU hook/arm64/patch_memory.c).
  * Copyright (C) 2023 bmax121. All Rights Reserved.
  * Rewrites read-only kernel memory (STRICT_KERNEL_RWX) via phys_from_virt + fixmap + stop_machine, handling 2MB
  * section mappings (leaf pmd/pud/p4d); each store goes through copy_to_kernel_nofault(), so a mapping the walk

@@ -16,7 +16,7 @@ int ksu_security_secctx_to_secid(const char *secdata, u32 seclen, u32 *secid)
     static int (*real_func)(const char *, u32, u32 *) = NULL;
     if (!real_func) {
         real_func = (void *)find_kernel_symbol_exact("security_secctx_to_secid");
-        if (!real_func) pr_warn_once("KernelSU: failed to resolve security_secctx_to_secid\n");
+        if (!real_func) pr_warn_once("FujiSU: failed to resolve security_secctx_to_secid\n");
     }
     if (real_func) {
         return real_func(secdata, seclen, secid);
@@ -30,7 +30,7 @@ static int ksu_security_secid_to_secctx(u32 secid, struct lsm_context *cp)
     static int (*real_func)(u32, struct lsm_context *) = NULL;
     if (!real_func) {
         real_func = (void *)find_kernel_symbol_exact("security_secid_to_secctx");
-        if (!real_func) pr_warn_once("KernelSU: failed to resolve security_secid_to_secctx\n");
+        if (!real_func) pr_warn_once("FujiSU: failed to resolve security_secid_to_secctx\n");
     }
     if (real_func) {
         return real_func(secid, cp);
@@ -43,7 +43,7 @@ static void ksu_security_release_secctx(struct lsm_context *cp)
     static void (*real_func)(struct lsm_context *) = NULL;
     if (!real_func) {
         real_func = (void *)find_kernel_symbol_exact("security_release_secctx");
-        if (!real_func) pr_warn_once("KernelSU: failed to resolve security_release_secctx\n");
+        if (!real_func) pr_warn_once("FujiSU: failed to resolve security_release_secctx\n");
     }
     if (real_func) {
         real_func(cp);
@@ -55,7 +55,7 @@ static int ksu_security_secid_to_secctx(u32 secid, char **secdata, u32 *seclen)
     static int (*real_func)(u32, char **, u32 *) = NULL;
     if (!real_func) {
         real_func = (void *)find_kernel_symbol_exact("security_secid_to_secctx");
-        if (!real_func) pr_warn_once("KernelSU: failed to resolve security_secid_to_secctx\n");
+        if (!real_func) pr_warn_once("FujiSU: failed to resolve security_secid_to_secctx\n");
     }
     if (real_func) {
         return real_func(secid, secdata, seclen);
@@ -68,7 +68,7 @@ static void ksu_security_release_secctx(char *secdata, u32 seclen)
     static void (*real_func)(char *, u32) = NULL;
     if (!real_func) {
         real_func = (void *)find_kernel_symbol_exact("security_release_secctx");
-        if (!real_func) pr_warn_once("KernelSU: failed to resolve security_release_secctx\n");
+        if (!real_func) pr_warn_once("FujiSU: failed to resolve security_release_secctx\n");
     }
     if (real_func) {
         real_func(secdata, seclen);

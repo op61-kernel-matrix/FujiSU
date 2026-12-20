@@ -3,29 +3,29 @@
 ---
 
 <div align="center">
-  <img src="/assets/kernelsu_next.png" width="96" alt="KernelSU Next Logo">
+  <img src="/assets/kernelsu_next.png" width="96" alt="FujiSU Logo">
 
-  <h2>KernelSU Next</h2>
+  <h2>FujiSU</h2>
   <p><strong>Android 기기를 위한 커널 기반 루트 솔루션입니다.</strong></p>
 
   <p>
-    <a href="https://github.com/KernelSU-Next/KernelSU-Next/releases/latest">
-      <img src="https://img.shields.io/github/v/release/KernelSU-Next/KernelSU-Next?label=Release&logo=github" alt="Latest Release">
+    <a href="https://github.com/FujiSU/FujiSU/releases/latest">
+      <img src="https://img.shields.io/github/v/release/FujiSU/FujiSU?label=Release&logo=github" alt="Latest Release">
     </a>
-    <a href="https://github.com/KernelSU-Next/KernelSU-Next/releases">
-      <img src="https://img.shields.io/github/downloads/KernelSU-Next/KernelSU-Next/total?label=Downloads&logo=github" alt="Total Downloads">
+    <a href="https://github.com/FujiSU/FujiSU/releases">
+      <img src="https://img.shields.io/github/downloads/FujiSU/FujiSU/total?label=Downloads&logo=github" alt="Total Downloads">
     </a>
-    <a href="https://nightly.link/KernelSU-Next/KernelSU-Next/workflows/build-manager-ci/dev/manager">
+    <a href="https://nightly.link/FujiSU/FujiSU/workflows/build-manager-ci/dev/manager">
       <img src="https://img.shields.io/badge/Nightly%20Release-gray?logo=hackthebox&logoColor=fff" alt="Nightly Build">
     </a>
-    <a href="https://github.com/KernelSU-Next/KernelSU-Next/actions/workflows/build-manager-ci.yml">
-      <img src="https://github.com/KernelSU-Next/KernelSU-Next/actions/workflows/build-manager-ci.yml/badge.svg" alt="Build Status">
+    <a href="https://github.com/FujiSU/FujiSU/actions/workflows/build-manager-ci.yml">
+      <img src="https://github.com/FujiSU/FujiSU/actions/workflows/build-manager-ci.yml/badge.svg" alt="Build Status">
     </a>
     <a href="https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html">
       <img src="https://img.shields.io/badge/License-GPL%20v2-orange.svg?logo=gnu" alt="License: GPL v2">
     </a>
     <a href="/LICENSE">
-      <img src="https://img.shields.io/github/license/KernelSU-Next/KernelSU-Next?logo=gnu" alt="GitHub License">
+      <img src="https://img.shields.io/github/license/FujiSU/FujiSU?logo=gnu" alt="GitHub License">
     </a>
     <a title="Crowdin" target="_blank" href="https://crowdin.com/project/kernelsu-next"><img src="https://badges.crowdin.net/kernelsu-next/localized.svg"></a>
   </p>
@@ -46,18 +46,18 @@
 
 ## ✅ 호환성
 
-KernelSU Next는 **4.4부터 6.18까지**의 Android 커널을 지원합니다.
+FujiSU는 **4.4부터 6.18까지**의 Android 커널을 지원합니다.
 
 | 커널 버전 | 지원 노트 |
 |----------------------|-------------------------------------------------------------------------|
 | 5.10+ (GKI 2.0)      | 사전 빌드 이미지 및 LKM/KMI 지원 |
-| 4.19 – 5.4 (GKI 1.0) | KernelSU 드라이버가 커널에 내장되어 있어야 함 |
-| < 4.14 (EOL)         | KernelSU 드라이버가 필요함 (3.18+는 실험적이며 백포트가 필요할 수 있음) |
+| 4.19 – 5.4 (GKI 1.0) | FujiSU 드라이버가 커널에 내장되어 있어야 함 |
+| < 4.14 (EOL)         | FujiSU 드라이버가 필요함 (3.18+는 실험적이며 백포트가 필요할 수 있음) |
 
 **지원 아키텍처:** `arm64-v8a` 및 `x86_64`
 
 > [!CAUTION]
-> 최근 커널 버전은 KernelSU Next가 실패하고 `x86_64`에서 커널 패닉을 유발할 수 있는 호환성 문제를 도입했습니다! 자세한 내용은 웹사이트를 확인하세요!
+> 최근 커널 버전은 FujiSU가 실패하고 `x86_64`에서 커널 패닉을 유발할 수 있는 호환성 문제를 도입했습니다! 자세한 내용은 웹사이트를 확인하세요!
 
 ---
 
@@ -98,7 +98,7 @@ KernelSU Next는 **4.4부터 6.18까지**의 Android 커널을 지원합니다.
 - [Magisk](https://github.com/topjohnwu/Magisk) – 핵심 루트 구현
 - [Genuine](https://github.com/brevent/genuine/) – APK v2 서명 검증
 - [Diamorphine](https://github.com/m0nad/Diamorphine) – Rootkit 기법
-- [KernelSU](https://github.com/tiann/KernelSU) – KernelSU Next를 가능하게 한 원본 기반
-- [Susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu) – KernelSU용 커널 수준 루트 은폐 확장
+- [FujiSU](https://github.com/tiann/FujiSU) – FujiSU를 가능하게 한 원본 기반
+- [Susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu) – FujiSU용 커널 수준 루트 은폐 확장
 - [Susfs4ksu-lkm](https://github.com/inforcqb/susfs4ksu-lkm) – 로드 가능한 커널 모듈로 포팅된 SUSFS
 

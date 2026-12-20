@@ -16,7 +16,7 @@
 #include "susfs_enable_log.h"
 #include "susfs_log.h"
 #include "ksu_umount_gate.h"
-#include "ksu_allow_gate.h"	/* KernelSU's allow predicate: the control-node gate */
+#include "ksu_allow_gate.h"	/* FujiSU's allow predicate: the control-node gate */
 #include "btf_layout.h"		/* the SELinux inode_security_struct.sid offset, by BTF */
 #include "lsm_hook.h"
 #include "spoof_cmdline.h"
@@ -131,7 +131,7 @@ static struct susfs_layer {
      * there is no exit: only the pointer is cached, the entries are restored by their owner. */
     { "fp_hook",	susfs_fp_init,			NULL,			false, -1 },
     { "hooks",		susfs_hooks_init,		susfs_hooks_exit,		false, -1 },
-    /* NOT fatal: this layer only decides whether KernelSU's predicate was found at load.
+    /* NOT fatal: this layer only decides whether FujiSU's predicate was found at load.
      * When it was not, the gates answer the pre-#34 way and every other layer still works - so a
      * failure here is a degradation, not a reason to refuse the module.  Skipping this init entirely
      * (fail_layer=2) is safe for the same reason: the flag it sets defaults to the pre-#34 answer. */
@@ -391,7 +391,7 @@ MODULE_LICENSE("GPL");
  * __set_fixmap, copy_to_kernel_nofault), so loading without a
  * helper still needs those to be resolved at runtime.  The userspace loader
  * (tools/susfs_insmod.c) sidesteps the whole question by rewriting undefined symbols to
- * absolute addresses, exactly as KernelSU's ksud does - see README. */
+ * absolute addresses, exactly as FujiSU's ksud does - see README. */
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 13, 0)
 MODULE_IMPORT_NS("VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver");
 MODULE_IMPORT_NS("ANDROID_GKI_VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver");

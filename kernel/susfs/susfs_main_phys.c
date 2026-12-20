@@ -25,7 +25,7 @@
 /* The control nodes are born with procfs's default label, u:object_r:proc:s0, whose policy refuses
  * even an adb shell that this module's gate accepted (measured: `cat /proc/susfs_open_redirect`
  * from u:r:shell:s0 is EACCES, while the same read from u:r:ksu:s0 works).  ksu_file is the type
- * the KernelSU policy already grants to the processes that may use su - exactly the set these
+ * the FujiSU policy already grants to the processes that may use su - exactly the set these
  * nodes exist for - so they are moved under it.
  *
  * There is no LSM interface for this: security_inode_setsecurity() has no inode_setsecurity hook
@@ -115,14 +115,14 @@ void susfs_relabel_control_nodes(void)
 
     if (!susfs_expose_proc)
         return;
-    /* No KernelSU, no ksu_file label.  That label exists so the KernelSU predicate's set
+    /* No FujiSU, no ksu_file label.  That label exists so the FujiSU predicate's set
      * (shell, the manager, su-granted apps) may read the nodes; without the predicate there is
      * nobody to widen to, so the nodes keep proc's own label and the gate stays the original
      * root-only one.  susfs_prepare_control_sid() would otherwise succeed here on BTF alone -
-     * a Magisk device has no KernelSU predicate but does have SELinux - and stamp a label this
+     * a Magisk device has no FujiSU predicate but does have SELinux - and stamp a label this
      * build has no use for. */
     if (READ_ONCE(susfs_ksu_allow_kind) != 1) {
-        SUSFS_LOGI("susfs: no KernelSU predicate - control nodes keep proc's label, gate stays root-only\n");
+        SUSFS_LOGI("susfs: no FujiSU predicate - control nodes keep proc's label, gate stays root-only\n");
         return;
     }
     if (!susfs_prepare_control_sid()) {
@@ -151,7 +151,7 @@ void susfs_relabel_control_nodes(void)
     }
     SUSFS_LOGI("susfs: %d of %d control node(s) relabelled to %s\n",
                changed, found, susfs_control_selinux_ctx);
-    /* Only a node that is actually relabelled may be widened to the KernelSU set: a node left under
+    /* Only a node that is actually relabelled may be widened to the FujiSU set: a node left under
      * proc's label answers EACCES to exactly the callers the wider gate just admitted, and EACCES
      * says "it is here" where ENOENT says "nothing here".  All-or-nothing on purpose - a partial
      * relabel means the set is not usable, and root-only is what those labels say anyway. */

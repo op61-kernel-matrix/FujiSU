@@ -1,4 +1,4 @@
-name: Build KernelSU Kernel Module
+name: Build FujiSU Kernel Module
 
 on:
   workflow_call:
@@ -46,7 +46,7 @@ jobs:
         EXPECTED_MANAGER_SIZE: ${{ inputs.expected_manager_size }}
         EXPECTED_MANAGER_HASH: ${{ inputs.expected_manager_hash }}
       run: |
-        git config --global --add safe.directory /__w/KernelSU-Next/KernelSU-Next
+        git config --global --add safe.directory /__w/FujiSU/FujiSU
 
         cd kernel
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 /*
- * KernelSU preinit runner.
+ * FujiSU preinit runner.
  *
  * The kernel swaps this static binary in for the first
  * "/system/bin/init selinux_setup" execve of PID 1. At that point first stage
@@ -321,7 +321,7 @@ struct module_ctx {
 };
 
 /*
- * KernelSU driver fd, installed lazily on first use via the reboot-magic hook
+ * FujiSU driver fd, installed lazily on first use via the reboot-magic hook
  * (same mechanism ksud uses). Cached across modules; -1 once we know it is
  * unavailable so we only probe the kernel once.
  */

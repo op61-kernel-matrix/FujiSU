@@ -5,7 +5,7 @@
  * Why this and not an inline hook
  * -------------------------------
  * sys_call_table[nr] holds a pointer to the kernel's CFI jump-table stub
- * (__arm64_sys_xxx.cfi_jt), and KernelSU reads that very array when it wants the
+ * (__arm64_sys_xxx.cfi_jt), and FujiSU reads that very array when it wants the
  * original behaviour (ksu_syscall_table[orig_nr](regs), see ksu_hook_faccessat).
  * Rewriting the instructions of such a wrapper therefore interferes with every
  * other caller of it - measured on this device as an unrecoverable
@@ -26,7 +26,7 @@
  * table and LTO all remain untouched.
  *
  * The write itself reuses the fixmap primitive that the inline hook layer
- * already brought over from KernelSU/SukiSU (phys_from_virt + FIX_TEXT_POKE0 +
+ * already brought over from FujiSU/SukiSU (phys_from_virt + FIX_TEXT_POKE0 +
  * copy_to_kernel_nofault + stop_machine + d-cache flush): the table is data in
  * .rodata, so only the d-cache needs maintenance - never the i-cache.
  */
@@ -104,7 +104,7 @@ int susfs_fp_init(void)
 	/* Both lookups, because they do not cover the same symbols: on 5.15
 	 * find_kernel_symbol_exact() is kallsyms_lookup_name(), while
 	 * ksu_resolve_symbol_for_functable_hook() also walks kallsyms_on_each_symbol -
-	 * which is how KernelSU resolves this exact symbol.  Data symbols such as
+	 * which is how FujiSU resolves this exact symbol.  Data symbols such as
 	 * sys_call_table are the reason to keep both. */
 	direct = (void *)find_kernel_symbol_exact("sys_call_table");
 	sys_call_table_ptr = (susfs_syscall_fn_t *)direct;

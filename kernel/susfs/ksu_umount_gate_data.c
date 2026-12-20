@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
 /*
- * ksu_umount_gate_data.c - KernelSU umount predicate state (D layer)
+ * ksu_umount_gate_data.c - FujiSU umount predicate state (D layer)
  */
 
 #include <linux/kernel.h>

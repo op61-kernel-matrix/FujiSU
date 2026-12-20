@@ -37,14 +37,23 @@ val androidTargetCompatibility = JavaVersion.VERSION_21
 val managerVersionCode by extra(getVersionCode())
 val managerVersionName by extra(getVersionName())
 
+fun runGit(vararg args: String): String? {
+    return try {
+        val process = Runtime.getRuntime().exec(arrayOf("git") + args)
+        val out = process.inputStream.bufferedReader().use { it.readText().trim() }
+        process.waitFor()
+        if (process.exitValue() == 0 && out.isNotEmpty()) out else null
+    } catch (e: Exception) {
+        null
+    }
+}
+
 fun getGitCommitCount(): Int {
-    val process = Runtime.getRuntime().exec(arrayOf("git", "rev-list", "--count", "HEAD"))
-    return process.inputStream.bufferedReader().use { it.readText().trim().toInt() }
+    return runGit("rev-list", "--count", "HEAD")?.toIntOrNull() ?: 0
 }
 
 fun getGitDescribe(): String {
-    val process = Runtime.getRuntime().exec(arrayOf("git", "describe", "--tags", "--always"))
-    return process.inputStream.bufferedReader().use { it.readText().trim() }
+    return runGit("describe", "--tags", "--always") ?: "1.0.0"
 }
 
 fun getVersionCode(): Int {

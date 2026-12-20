@@ -632,8 +632,8 @@ static atomic_t sus_path_pend_logged_rc = ATOMIC_INIT(1);   /* rc already report
  * Defined up here because every decision layer below asks the same question. */
 
 /* Upstream gates on susfs_is_current_proc_umounted_app() && is_i_uid_not_allowed(): only app
- * processes KernelSU would umount modules for, and never a file owned by the caller.  TIF_PROC_
- * UMOUNTED is a SUSFS-specific thread flag this LKM cannot set, so the first half is KernelSU's
+ * processes FujiSU would umount modules for, and never a file owned by the caller.  TIF_PROC_
+ * UMOUNTED is a SUSFS-specific thread flag this LKM cannot set, so the first half is FujiSU's
  * own answer asked directly (susfs_is_current_proc_umounted_app(), ksu_umount_gate.h).  Hiding from
  * every `uid >= 10000` - manager and su-granted apps included - was issue #34.
  * hide_from_apps=0 applies the hidden set to every process including root - handy when testing from
@@ -722,7 +722,7 @@ bool sus_path_dirent_hidden(u64 ino, const char *name)
  * empty string only and stores the path on LH_SUS_PATH_LOOP; susfs_run_sus_path_loop()
  * (susfs.c:134-172) walks that list with kern_path() later, triggered by susfs_run_extra_works()
  * (susfs.c:1451-1457) from ksu_handle_extra_susfs_work()
- * (KernelSU/10_enable_susfs_for_ksu.patch:1599-1607) as zygote marks an app TIF_PROC_UMOUNTED
+ * (FujiSU/10_enable_susfs_for_ksu.patch:1599-1607) as zygote marks an app TIF_PROC_UMOUNTED
  * (patch:1669, patch:1719), and entries are never removed, so every spawn retries all of them.
  * Semantics: "registered now, hidden as soon as the path shows up", no attempt limit, the trigger
  * is an event.
@@ -2552,7 +2552,7 @@ int sus_path_del_path(const char *path)
  * this, rules could only be removed by unloading the module, so one mistyped `add_sus_path /data`
  * hid that path machine-wide - and left the target's mode relaxed (sus_path_relax_mode()) for just
  * as long.  Deliberately NOT a new CMD_SUSFS_* command: this node is ours, while the supercall
- * command space has to stay compatible with KernelSU/ksud.
+ * command space has to stay compatible with FujiSU/ksud.
  *
  *   echo clear        > .../hide_list     all rules
  *   echo "del /path"  > .../hide_list     one rule (exact path, trailing / ignored)
