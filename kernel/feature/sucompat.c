@@ -19,7 +19,7 @@
 #include "policy/allowlist.h"
 #include "policy/feature.h"
 #include "klog.h" // IWYU pragma: keep
-#include "runtime/ksud.h"
+#include "runtime/fujisud.h"
 #include "feature/sucompat.h"
 #include "policy/app_profile.h"
 #include "hook/syscall_hook.h"
@@ -54,11 +54,11 @@ static const struct ksu_feature_handler su_compat_handler = {
 	.set_handler = su_compat_feature_set,
 };
 
-static char __user *ksud_user_path(void)
+static char __user *fujisud_user_path(void)
 {
-	static const char ksud_path[] = KSUD_PATH;
+	static const char fujisud_path[] = FUJISUD_PATH;
 
-	return userspace_stack_buffer(ksud_path, sizeof(ksud_path));
+	return userspace_stack_buffer(fujisud_path, sizeof(fujisud_path));
 }
 
 static char __user *empty_user_path(void)
@@ -68,11 +68,11 @@ static char __user *empty_user_path(void)
 
 static const char su_path[] = SU_PATH;
 
-static bool is_ksud_exists()
+static bool is_fujisud_exists()
 {
 	struct path path;
 
-	if (kern_path(KSUD_PATH, 0, &path) < 0) {
+	if (kern_path(FUJISUD_PATH, 0, &path) < 0) {
 		return false;
 	}
 	path_put(&path);
@@ -97,11 +97,11 @@ long ksu_handle_faccessat_sucompat(int orig_nr, struct pt_regs *regs)
 
 	if (unlikely(!memcmp(path, su_path, sizeof(su_path)))) {
 		old_cred = override_creds(ksu_cred);
-		if (is_ksud_exists()) {
+		if (is_fujisud_exists()) {
 			ksu_compat_sulog('a');
-			pr_info("faccessat su->ksud!\n");
+			pr_info("faccessat su->fujisud!\n");
 			orig_filename = *filename_user;
-			*filename_user = ksud_user_path();
+			*filename_user = fujisud_user_path();
 			ret = ksu_syscall_table[orig_nr](regs);
 			revert_creds(old_cred);
 			*filename_user = orig_filename;
@@ -133,11 +133,11 @@ long ksu_handle_stat_sucompat(int orig_nr, struct pt_regs *regs)
 
 	if (unlikely(!memcmp(path, su_path, sizeof(su_path)))) {
 		old_cred = override_creds(ksu_cred);
-		if (is_ksud_exists()) {
+		if (is_fujisud_exists()) {
 			ksu_compat_sulog('s');
-			pr_info("newfstatat su->ksud!\n");
+			pr_info("newfstatat su->fujisud!\n");
 			orig_filename = *filename_user;
-			*filename_user = ksud_user_path();
+			*filename_user = fujisud_user_path();
 			ret = ksu_syscall_table[orig_nr](regs);
 			revert_creds(old_cred);
 			*filename_user = orig_filename;
@@ -162,7 +162,7 @@ static long ksu_handle_execve_sucompat_common(const char __user **filename_user,
 	unsigned long addr;
 	int su_fd = -1;
 	int tmp_fd;
-	struct file *ksud_file;
+	struct file *fujisud_file;
 	const struct cred *old_cred;
 
 	if (execveat && ((int)PT_REGS_SYSCALL_PARM1(regs) != AT_FDCWD || (int)PT_REGS_PARM5(regs) != 0))
@@ -197,15 +197,15 @@ static long ksu_handle_execve_sucompat_common(const char __user **filename_user,
 	}
 
 	old_cred = override_creds(ksu_cred);
-	ksud_file = filp_open(KSUD_PATH, O_PATH, 0);
+	fujisud_file = filp_open(FUJISUD_PATH, O_PATH, 0);
 	revert_creds(old_cred);
-	if (IS_ERR(ksud_file)) {
-		pr_err("open ksud err: %ld\n", PTR_ERR(ksud_file));
+	if (IS_ERR(fujisud_file)) {
+		pr_err("open fujisud err: %ld\n", PTR_ERR(fujisud_file));
 		put_unused_fd(tmp_fd);
 		goto do_orig_execve;
 	}
 
-	fd_install(tmp_fd, ksud_file);
+	fd_install(tmp_fd, fujisud_file);
 
 	pending_sucompat = ksu_sulog_capture_sucompat(*filename_user, argv_user, GFP_KERNEL);
 	// execve(file, argv, environ)

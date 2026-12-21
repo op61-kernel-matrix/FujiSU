@@ -432,7 +432,7 @@ fun installBoot(
 
 fun reboot(reason: String = "") {
     if (reason == "soft-reboot") {
-        // ksud (userspace)
+        // fujisud (userspace)
         com.fujisu.manager.ui.util.execFujisud("soft-reboot", true, true)
         return
     }

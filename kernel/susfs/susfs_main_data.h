@@ -11,7 +11,7 @@
 #include "susfs_hooks.h"
 
 /* Default-0 capability map: the user-space loader writes the probed bits and
- * ready last; ksud leaves ready 0, so every slot keeps the current fallback. */
+ * ready last; fujisud leaves ready 0, so every slot keeps the current fallback. */
 extern struct susfs_hook_map susfs_hook_map;
 extern bool susfs_expose_proc;
 extern const char *const susfs_self_hide_paths[];

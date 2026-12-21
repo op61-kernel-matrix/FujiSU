@@ -18,7 +18,7 @@
 #include "susfs_main_data.h"
 
 /* Default-0 capability map.  The user-space loader writes the probed bits and
- * ready last; ksud leaves ready 0, so every slot keeps the current fallback. */
+ * ready last; fujisud leaves ready 0, so every slot keeps the current fallback. */
 struct susfs_hook_map susfs_hook_map
 	__section(SUSFS_HOOK_MAP_SECTION) __aligned(8) __used = { };
 

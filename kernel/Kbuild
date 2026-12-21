@@ -40,7 +40,7 @@ fujisu-objs += policy/feature.o
 fujisu-objs += policy/uid_policy.o
 
 fujisu-objs += runtime/boot_event.o
-fujisu-objs += runtime/ksud_integration.o
+fujisu-objs += runtime/fujisud_integration.o
 
 fujisu-objs += infra/btf_parser.o
 fujisu-objs += selinux/inode.o

@@ -217,7 +217,7 @@ pub fn ensure_uapi_version_matched() -> anyhow::Result<()> {
     let userspace_uapi = uapi_version();
     if kernel_uapi != userspace_uapi {
         bail!(
-            "UAPI version mismatch: kernel={kernel_uapi}, ksud={userspace_uapi}. Please update FujiSU!"
+            "UAPI version mismatch: kernel={kernel_uapi}, fujisud={userspace_uapi}. Please update FujiSU!"
         );
     }
     Ok(())
@@ -541,7 +541,7 @@ pub fn write_c_str(dst: &mut [std::os::raw::c_char], src: &str) -> Result<()> {
 
 /// Read a string back out of a fixed C array.
 pub fn read_c_str(src: &[std::os::raw::c_char]) -> String {
-    // c_char is unsigned on arm and signed on x86, and ksud is built for both.
+    // c_char is unsigned on arm and signed on x86, and fujisud is built for both.
     #[allow(clippy::unnecessary_cast)]
     let bytes: Vec<u8> = src
         .iter()

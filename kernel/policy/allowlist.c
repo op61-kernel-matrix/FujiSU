@@ -18,7 +18,7 @@
 
 #include "klog.h" // IWYU pragma: keep
 #include "ksu.h"
-#include "runtime/ksud_boot.h"
+#include "runtime/fujisud_boot.h"
 #include "selinux/selinux.h"
 #include "policy/allowlist.h"
 #include "policy/uid_policy.h"

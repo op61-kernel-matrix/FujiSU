@@ -31,10 +31,10 @@ mod android {
             ensure_binary(path, &asset.data, ignore_if_exist)?;
         }
 
-        // Create resetprop -> ksud symlink (resetprop is now built into ksud)
+        // Create resetprop -> fujisud symlink (resetprop is now built into fujisud)
         let resetprop_link = RESETPROP_PATH;
         let _ = std::fs::remove_file(resetprop_link);
-        std::os::unix::fs::symlink("/data/adb/ksud", resetprop_link)?;
+        std::os::unix::fs::symlink("/data/adb/fujisud", resetprop_link)?;
 
         Ok(())
     }

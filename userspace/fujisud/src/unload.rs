@@ -157,6 +157,6 @@ pub fn unload() -> Result<()> {
     let _ = Command::new("start").status();
 
     // 6. Exit
-    info!("unload: done, exiting ksud");
+    info!("unload: done, exiting fujisud");
     std::process::exit(0);
 }

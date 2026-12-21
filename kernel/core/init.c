@@ -15,8 +15,8 @@
 #include "hook/syscall_event_bridge.h"
 #include "hook/syscall_hook_manager.h"
 #include "hook/lsm_hook.h"
-#include "runtime/ksud.h"
-#include "runtime/ksud_boot.h"
+#include "runtime/fujisud.h"
+#include "runtime/fujisud_boot.h"
 #include "supercall/supercall.h"
 #include "ksu.h"
 #include "infra/file_wrapper.h"
@@ -175,7 +175,7 @@ int __init kernelsu_init(void)
 		cache_sid();
 		setup_ksu_cred();
 
-		// Grant current process (ksud late-load) root
+		// Grant current process (fujisud late-load) root
 		// with KSU SELinux domain before enforcing SELinux, so it
 		// can continue to access /data/app etc. after enforcement.
 		escape_to_root_for_init();
@@ -183,7 +183,7 @@ int __init kernelsu_init(void)
 		ksu_allowlist_init();
 		ksu_load_allow_list();
 
-		ksu_stop_ksud_execve_hook();
+		ksu_stop_fujisud_execve_hook();
 		ksu_syscall_hook_manager_init();
 
 		ksu_throne_tracker_init();
@@ -207,7 +207,7 @@ int __init kernelsu_init(void)
 
 		ksu_throne_tracker_init();
 
-		ksu_ksud_init();
+		ksu_fujisud_init();
 
 		ksu_preinit_init();
 
@@ -230,7 +230,7 @@ void __exit kernelsu_exit(void)
 	ksu_supercalls_exit();
 
 	if (!ksu_late_loaded) {
-		ksu_ksud_exit();
+		ksu_fujisud_exit();
 		ksu_preinit_exit();
 	}
 

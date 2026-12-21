@@ -5,7 +5,7 @@
  *
  * The loader probes only symbols that are unique in the kernel kallsyms, then
  * writes 1 for a confirmed out-of-line entry into the module's .data map.  A
- * default-0 map is what ksud leaves behind; a map that was not written by the
+ * default-0 map is what fujisud leaves behind; a map that was not written by the
  * loader has ready == 0 and the module keeps the current fallback for every slot.
  *
  * Duplicate names are deliberately absent: s_show/m_show are resolved through

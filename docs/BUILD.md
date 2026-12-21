@@ -1,6 +1,6 @@
 # FujiSU — Universal Build & Release Guide
 
-FujiSU is **device-independent**: the same driver, manager and ksud work on any GKI 2.0
+FujiSU is **device-independent**: the same driver, manager and fujisud work on any GKI 2.0
 device — Android 12–17, kernel branches 5.10 / 5.15 / 6.1 / 6.6 / 6.12 / 6.18, arm64 /
 x86_64 / riscv64. Nothing in this guide assumes a specific device; §6 uses the OnePlus 13R
 as a fully worked example.
@@ -13,7 +13,7 @@ as a fully worked example.
 
 The FujiSU driver ships as a loadable kernel module (`.ko`) — no full kernel rebuild needed for first bring-up:
 
-1. Build `ksud` + the LKM from the FujiSU tree (CI does this via `build.sh`; locally see `.github/workflows/`).
+1. Build `fujisud` + the LKM from the FujiSU tree (CI does this via `build.sh`; locally see `.github/workflows/`).
 2. In the FujiSU manager: **Settings → Install → LKM mode**, patch the stock `boot.img` / `init_boot.img` for your device (the manager auto-detects the KMI — no manual selection).
 3. Flash in fastboot (target partition depends on the device — the manager reports which image it produced):
 

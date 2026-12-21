@@ -35,7 +35,7 @@ enum Commands {
     /// Trigger `service` event
     Services,
 
-    /// Run sulog reader daemon. Not for user. Use `ksud debug sulogd` to launch daemon.
+    /// Run sulog reader daemon. Not for user. Use `fujisud debug sulogd` to launch daemon.
     #[command(hide = true)]
     Sulogd,
 
@@ -140,7 +140,7 @@ enum Commands {
         command: Initrc,
     },
 
-    /// Emulate soft reboot (ksud; zygote)
+    /// Emulate soft reboot (fujisud; zygote)
     #[command(name = "soft-reboot")]
     SoftReboot,
 

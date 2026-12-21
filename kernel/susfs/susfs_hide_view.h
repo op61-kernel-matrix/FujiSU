@@ -11,7 +11,7 @@
 /* Input is a NUL-terminated symbol name, validated by the physical adapter. */
 /* prefixes to hide (matches upstream's list) */
 static const char *const hide_prefixes[] = {
-	"ksu_", "__ksu_", "susfs_", "susfs_guard_lkm", "ksud",
+	"ksu_", "__ksu_", "susfs_", "susfs_guard_lkm", "fujisud",
 	"is_ksu_", "is_manager_", "escape_to_", "setup_selinux",
 	"track_throne", "on_post_fs_data", "try_umount", "kernelsu",
 	"__initcall__kmod_kernelsu", "apply_kernelsu", "handle_sepolicy",

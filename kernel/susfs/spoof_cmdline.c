@@ -59,7 +59,7 @@ void susfs_spoof_cmdline_supercall(void __user **arg)
 	if (!info) {
 		/* The kprobe has already claimed the syscall and answered 0, so returning silently leaves the
 		 * caller's pre-seeded 126 (ERR_CMD_NOT_SUPPORTED) in place: the C tool then reports "please
-		 * enable SUSFS in kernel" for a command this kernel implements, and ksud's err==126 check turns
+		 * enable SUSFS in kernel" for a command this kernel implements, and fujisud's err==126 check turns
 		 * it into a silent success.  Upstream writes -ENOMEM here (fs/susfs.c:707-713); task_work
 		 * context, so the writeback is safe. */
 		err = -ENOMEM;

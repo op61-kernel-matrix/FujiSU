@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
  * susfs_main.c - SUSFS LKM entry point: the layer table plus this module's control nodes.
- * Loaded via `ksud insmod`, with unexported symbols relocated via kallsyms.
+ * Loaded via `fujisud insmod`, with unexported symbols relocated via kallsyms.
  */
 #include <linux/module.h>
 #include <linux/kernel.h>
@@ -391,7 +391,7 @@ MODULE_LICENSE("GPL");
  * __set_fixmap, copy_to_kernel_nofault), so loading without a
  * helper still needs those to be resolved at runtime.  The userspace loader
  * (tools/susfs_insmod.c) sidesteps the whole question by rewriting undefined symbols to
- * absolute addresses, exactly as FujiSU's ksud does - see README. */
+ * absolute addresses, exactly as FujiSU's fujisud does - see README. */
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 13, 0)
 MODULE_IMPORT_NS("VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver");
 MODULE_IMPORT_NS("ANDROID_GKI_VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver");

@@ -1,4 +1,4 @@
-# This file contains required configuration to correctly build ksud across platforms.
+# This file contains required configuration to correctly build fujisud across platforms.
 # Rename this file to `config.toml` to apply.
 # Replace all UPPERCASE variables (ANDROID_NDK_ROOT, CLANG_PATH, etc.) with real paths.
 

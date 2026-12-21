@@ -16,24 +16,24 @@ if [ ! "$ARCH" = "arm64-v8a" ]; then
     exit 1
 fi
 
-# Extract ksud
-unzip -o "$3" "lib/$ARCH/libksud.so" -d $TMPDIR >&2
+# Extract fujisud
+unzip -o "$3" "lib/$ARCH/libfujisud.so" -d $TMPDIR >&2
 
-KSUD="$TMPDIR/lib/$ARCH/libksud.so"
+FUJISUD="$TMPDIR/lib/$ARCH/libfujisud.so"
 
-chmod 755 "$KSUD"
+chmod 755 "$FUJISUD"
 
-# use ksud to install or uninstall
+# use fujisud to install or uninstall
 case "$3" in
   *uninstall*|*Uninstall*)
     ui_print "- Uninstalling FujiSU..."
-    "$KSUD" uninstall 2>&1 | while read -r line; do
+    $FUJISUD" uninstall 2>&1 | while read -r line; do
       ui_print "$line"
     done
     ;;
   *)
     ui_print "- Installing FujiSU..."
-    "$KSUD" boot-patch --flash 2>&1 | while read -r line; do
+    "$FUJISUD" boot-patch --flash 2>&1 | while read -r line; do
       ui_print "$line"
     done
     ;;

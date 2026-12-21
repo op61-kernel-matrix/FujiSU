@@ -16,7 +16,7 @@ const SUSFS_MAX_VERSION_BUFSIZE: usize = 16;
 const SUSFS_MAX_VARIANT_BUFSIZE: usize = 16;
 
 const ERR_CMD_NOT_SUPPORTED: i32 = 126;
-const AUTOLOAD_CONFIG_MODULE_ID: &str = "internal.ksud.susfsd";
+const AUTOLOAD_CONFIG_MODULE_ID: &str = "internal.fujisud.susfsd";
 const AUTOLOAD_ENABLED_CONFIG_KEY: &str = "autoload.enabled";
 const AUTOLOAD_FALLBACK_KMI_CONFIG_KEY: &str = "autoload.fallback_kmi";
 
@@ -85,7 +85,7 @@ pub fn set_autoload(enabled: bool, kmi: Option<&str>) -> Result<()> {
     let kmi = match kmi {
         Some(kmi) => kmi.to_owned(),
         None => crate::boot_patch::get_current_kmi().context(
-            "Failed to detect kernel KMI; specify it with `ksud susfs autoload enable --kmi <KMI>`",
+            "Failed to detect kernel KMI; specify it with `fujisud susfs autoload enable --kmi <KMI>`",
         )?,
     };
     validate_kmi(&kmi)?;
@@ -181,7 +181,7 @@ pub fn load(kmi: Option<&str>) -> Result<()> {
     let kmi = match kmi {
         Some(kmi) => kmi.to_owned(),
         None => crate::boot_patch::get_current_kmi().context(
-            "Failed to detect kernel KMI; specify it explicitly with `ksud susfs load --kmi <KMI>`",
+            "Failed to detect kernel KMI; specify it explicitly with `fujisud susfs load --kmi <KMI>`",
         )?,
     };
 

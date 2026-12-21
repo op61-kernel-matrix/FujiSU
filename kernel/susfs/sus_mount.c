@@ -5,7 +5,7 @@
  * Upstream SUSFS skips a mount line when r->mnt_id >= DEFAULT_KSU_MNT_ID, and
  * (patch:1561-1585) installs those show functions only for NON-ksu domains
  * (!susfs_is_current_ksu_domain() in mounts_open()/mountinfo_open()/mountstats_open()),
- * so the su/ksu domain keeps seeing its own mounts (zygisk in post-fs-data and ksud
+ * so the su/ksu domain keeps seeing its own mounts (zygisk in post-fs-data and fujisud
  * break otherwise).  The stock show functions are static but sit behind proc_ops function
  * pointers, so they are NOT LTO-inlined and stay kprobe-able (verified in kallsyms); the
  * LKM hooks all three with a kprobe pre_handler and returns early (regs->pc = x30) for a
@@ -15,7 +15,7 @@
  * The LKM hooks all three show functions with a kprobe pre_handler and returns
  * early (regs->pc = x30) when the mount id is in the KSU range - but only for
  * non-su/ksu processes, mirroring upstream's domain gate: the su domain must
- * keep seeing its own mounts or su tooling (zygisk in post-fs-data, ksud)
+ * keep seeing its own mounts or su tooling (zygisk in post-fs-data, fujisud)
  * breaks.  struct mount / real_mount() come from the private fs/mount.h (its
  * includes are all public headers, so -I$(srctree)/fs is enough).
  *

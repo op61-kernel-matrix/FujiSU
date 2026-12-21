@@ -11,7 +11,7 @@
 #include "spoof_cmdline_phys.h"
 #include "susfs_core.h"
 
-/* unexported static var; ksud insmod relocates it via kallsyms */
+/* unexported static var; fujisud insmod relocates it via kallsyms */
 extern char *saved_boot_config;
 
 /* Free what nobody can still be reading.  Retiring without ever freeing leaked

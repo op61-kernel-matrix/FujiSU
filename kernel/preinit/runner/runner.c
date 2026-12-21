@@ -216,11 +216,11 @@ static bool is_charger_mode(void)
 
 /*
  * Returns true when preinit may run. The counter is bumped and synced before
- * any action runs; ksud resets it on boot-completed. If it cannot be
+ * any action runs; fujisud resets it on boot-completed. If it cannot be
  * persisted we refuse to run, otherwise a bad module could loop forever.
  *
  * Once BOOTCOUNT_LIMIT boots in a row did not complete, preinit is skipped
- * and the counter parks at BOOTCOUNT_LIMIT + 1. ksud leaves that value alone
+ * and the counter parks at BOOTCOUNT_LIMIT + 1. fujisud leaves that value alone
  * on boot-completed, so preinit stays off until its content changes or the
  * user resets it, instead of looping again on the next boot.
  */
@@ -322,7 +322,7 @@ struct module_ctx {
 
 /*
  * FujiSU driver fd, installed lazily on first use via the reboot-magic hook
- * (same mechanism ksud uses). Cached across modules; -1 once we know it is
+ * (same mechanism fujisud uses). Cached across modules; -1 once we know it is
  * unavailable so we only probe the kernel once.
  */
 static int ksu_driver_fd = -1;

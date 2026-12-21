@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
  * susfs_abi.h - SUSFS kernel<->userspace ABI (supercall via reboot(2)).  Mirrors upstream
- * susfs_def.h + susfs.h layouts exactly, so the prebuilt ksu_susfs tool (and SukiSU's ksud
+ * susfs_def.h + susfs.h layouts exactly, so the prebuilt ksu_susfs tool (and SukiSU's fujisud
  * bindings) can drive this LKM unmodified; field order/types/sizes MUST match [repr(C)] there.
  * Wire protocol: syscall(SYS_reboot, 0xDEADBEEF, 0xFAFAFAFA, cmd_id, &mut payload); the
  * kernel writes payload.err back (0 = ok, else errno-style).
@@ -15,7 +15,7 @@
 #define KSU_INSTALL_MAGIC1 0xDEADBEEF
 #define SUSFS_MAGIC        0xFAFAFAFA
 
-/* command IDs (shared with ksu_susfs / ksud; identical to upstream susfs_def.h, including the
+/* command IDs (shared with ksu_susfs / fujisud; identical to upstream susfs_def.h, including the
  * ids upstream marks *deprecated* - defined for ABI completeness only, no handler wired,
  * exactly like upstream kernels, which no longer dispatch them either. */
 #define CMD_SUSFS_ADD_SUS_PATH                  0x55550
@@ -89,10 +89,10 @@ struct st_susfs_sus_map {
  * note here that got this wrong:
  *   upstream KERNEL    kernel_patches/include/linux/susfs.h:71  #define ..._CTIME_TV_SEC (1 < 8) -> 1
  *   upstream USERSPACE ksu_susfs/jni/features/sus_kstat.c:25    #define ..._CTIME_TV_SEC (1 < 8) -> 1
- *   SukiSU ksud (Rust) userspace/ksud/src/susfs/abi/consts.rs:52 uses the intended (1 << 8) -> 256
+ *   SukiSU fujisud (Rust) userspace/fujisud/src/susfs/abi/consts.rs:52 uses the intended (1 << 8) -> 256
  * i.e. the typo lives on BOTH upstream sides, so bit 8 is really an alias of bit 0 (INO) there and
  * upstream's ctime spoof never fires from either side.  We keep the corrected value so bit 8 really
- * does spoof ctime.tv_sec, which also matches what ksud sends; a caller that follows the typo simply
+ * does spoof ctime.tv_sec, which also matches what fujisud sends; a caller that follows the typo simply
  * spoofs ino, so both sides stay self-consistent.  If upstream ever fixes the typo, the two converge. */
 #define KSTAT_SPOOF_INO           (1 << 0)
 #define KSTAT_SPOOF_DEV           (1 << 1)

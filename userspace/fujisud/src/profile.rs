@@ -30,7 +30,7 @@ pub fn get_sepolicy(pkg: &str) -> Result<()> {
     Ok(())
 }
 
-// ksud doesn't guarteen the correctness of template, it just save
+// fujisud doesn't guarteen the correctness of template, it just save
 pub fn set_template(id: &str, template: String) -> Result<()> {
     let template_file = profile_path(defs::PROFILE_TEMPLATE_DIR, id)?;
     ensure_dir_exists(defs::PROFILE_TEMPLATE_DIR)?;

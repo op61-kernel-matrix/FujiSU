@@ -33,7 +33,7 @@ static struct susfs_hook reboot_sc_hook = {
 };
 
 /* ---- ABI layout assertions ----
- * These sizes and `err` offsets ARE the userspace contract (ksu_susfs, ksud and
+ * These sizes and `err` offsets ARE the userspace contract (ksu_susfs, fujisud and
  * tools/susfs_sc compile against these numbers); a drift shows up as "the command returned
  * 0 and userspace printed garbage", not as a build error.
  * Values are aarch64 LP64, the only ABI shipped clients use, and match upstream's structs

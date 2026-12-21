@@ -2,7 +2,7 @@
 /*
  * susfs_supercall_phys.c - reboot(2) entry hooks and task_work delivery (P layer)
  *
- * ksu_susfs/ksud call syscall(SYS_reboot, 0xDEADBEEF, 0xFAFAFAFA, cmd, &payload).
+ * ksu_susfs/fujisud call syscall(SYS_reboot, 0xDEADBEEF, 0xFAFAFAFA, cmd, &payload).
  * A pre_handler runs in interrupt context and must not copy_from_user, so the
  * command is deferred to task_work (TWA_RESUME), i.e. process context.
  */

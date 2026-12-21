@@ -118,7 +118,7 @@ fun InstallScreen(navigator: DestinationsNavigator) {
             }
 
             else -> {
-                // FujiSU never interrupts the flow with a KMI picker: ksud silently
+                // FujiSU never interrupts the flow with a KMI picker: fujisud silently
                 // auto-detects the correct KMI from the boot image, uname, or kernel
                 // at patch time, so we always proceed straight to patching.
                 onInstall()
@@ -239,7 +239,7 @@ fun InstallScreen(navigator: DestinationsNavigator) {
                     )
                 }
 
-                // Read-only KMI confirmation: ksud resolves the exact KMI itself,
+                // Read-only KMI confirmation: fujisud resolves the exact KMI itself,
                 // this is only shown so the user knows what will be used.
                 if (lkmSelection == LkmSelection.KmiNone && currentKmi.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
@@ -434,7 +434,7 @@ private fun SelectInstallMethod(
 }
 
 // Kept for the Settings screen's SUSFS autoload fallback-KMI picker. The boot
-// patch flow itself never shows this — ksud auto-detects the KMI silently.
+// patch flow itself never shows this — fujisud auto-detects the KMI silently.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun rememberSelectKmiDialog(onSelected: (String?) -> Unit): DialogHandle {

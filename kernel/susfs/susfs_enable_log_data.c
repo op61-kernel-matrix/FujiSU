@@ -13,7 +13,7 @@
 bool susfs_log_on = true;
 
 /* Load-time switch, read-only in sysfs; the runtime switch is the /proc node and
- * the supercall, the interfaces upstream's userspace drives (ksud insmod ...
+ * the supercall, the interfaces upstream's userspace drives (fujisud insmod ...
  * enable_log=0).  A load that starts silent is the only state in which the
  * unconditional "loaded." line of susfs_main.c matters: without it,
  * silent-but-loaded looks unloaded. */

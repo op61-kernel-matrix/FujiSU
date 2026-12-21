@@ -23,8 +23,8 @@
 #include "arch.h"
 #include "klog.h" // IWYU pragma: keep
 #include "ksu.h"
-#include "runtime/ksud.h"
-#include "runtime/ksud_boot.h"
+#include "runtime/fujisud.h"
+#include "runtime/fujisud_boot.h"
 #include "policy/feature.h"
 #include "selinux/selinux.h"
 #include "hook/syscall_hook.h"
@@ -37,16 +37,16 @@ static const char KERNEL_SU_RC[] =
     "on post-fs-data\n"
     "    start logd\n"
     // We should wait for the post-fs-data finish
-    "    exec u:r:" KERNEL_SU_DOMAIN ":s0 root -- " KSUD_PATH " post-fs-data\n"
+    "    exec u:r:" KERNEL_SU_DOMAIN ":s0 root -- " FUJISUD_PATH " post-fs-data\n"
     "\n"
     "on nonencrypted\n"
-    "    exec u:r:" KERNEL_SU_DOMAIN ":s0 root -- " KSUD_PATH " services\n"
+    "    exec u:r:" KERNEL_SU_DOMAIN ":s0 root -- " FUJISUD_PATH " services\n"
     "\n"
     "on property:vold.decrypt=trigger_restart_framework\n"
-    "    exec u:r:" KERNEL_SU_DOMAIN ":s0 root -- " KSUD_PATH " services\n"
+    "    exec u:r:" KERNEL_SU_DOMAIN ":s0 root -- " FUJISUD_PATH " services\n"
     "\n"
     "on property:sys.boot_completed=1\n"
-    "    exec u:r:" KERNEL_SU_DOMAIN ":s0 root -- " KSUD_PATH " boot-completed\n"
+    "    exec u:r:" KERNEL_SU_DOMAIN ":s0 root -- " FUJISUD_PATH " boot-completed\n"
     "\n"
     "\n";
 // clang-format on
@@ -148,7 +148,7 @@ fail:
     return false;
 }
 
-void ksu_handle_execveat_ksud(const char *path, struct user_arg_ptr *argv)
+void ksu_handle_execveat_fujisud(const char *path, struct user_arg_ptr *argv)
 {
     static const char app_process[] = "/system/bin/app_process";
     static bool first_zygote = true;
@@ -180,7 +180,7 @@ void ksu_handle_execveat_ksud(const char *path, struct user_arg_ptr *argv)
             ksu_preinit_release();
             on_post_fs_data();
             first_zygote = false;
-            ksu_stop_ksud_execve_hook();
+            ksu_stop_fujisud_execve_hook();
         }
     }
 }
@@ -548,7 +548,7 @@ bool ksu_is_safe_mode()
     return false;
 }
 
-static void ksu_execve_hook_ksud_common(const char __user *filename_user, const char __user *const __user *argv_user)
+static void ksu_execve_hook_fujisud_common(const char __user *filename_user, const char __user *const __user *argv_user)
 {
     struct user_arg_ptr argv = { .ptr.native = argv_user };
     char path[32];
@@ -569,23 +569,23 @@ static void ksu_execve_hook_ksud_common(const char __user *filename_user, const 
         return;
     }
 
-    ksu_handle_execveat_ksud(path, &argv);
+    ksu_handle_execveat_fujisud(path, &argv);
 }
 
-void ksu_execve_hook_ksud(const struct pt_regs *regs)
+void ksu_execve_hook_fujisud(const struct pt_regs *regs)
 {
     const char __user *filename_user = (const char __user *)PT_REGS_SYSCALL_PARM1(regs);
     const char __user *const __user *argv_user = (const char __user *const __user *)PT_REGS_PARM2(regs);
 
-    ksu_execve_hook_ksud_common(filename_user, argv_user);
+    ksu_execve_hook_fujisud_common(filename_user, argv_user);
 }
 
-void ksu_execveat_hook_ksud(const struct pt_regs *regs)
+void ksu_execveat_hook_fujisud(const struct pt_regs *regs)
 {
     const char __user *filename_user = (const char __user *)PT_REGS_PARM2(regs);
     const char __user *const __user *argv_user = (const char __user *const __user *)PT_REGS_PARM3(regs);
 
-    ksu_execve_hook_ksud_common(filename_user, argv_user);
+    ksu_execve_hook_fujisud_common(filename_user, argv_user);
 }
 
 static long (*orig_sys_read)(const struct pt_regs *regs);
@@ -674,8 +674,8 @@ void ksu_stop_input_hook_runtime(void)
     schedule_work(&stop_input_hook_work);
 }
 
-// ksud: module support
-void __init ksu_ksud_init()
+// fujisud: module support
+void __init ksu_fujisud_init()
 {
     int ret;
 
@@ -683,12 +683,12 @@ void __init ksu_ksud_init()
     ksu_syscall_table_hook(__NR_fstat, ksu_sys_fstat, &orig_sys_fstat);
 
     ret = register_kprobe(&input_event_kp);
-    pr_info("ksud: input_event_kp: %d\n", ret);
+    pr_info("fujisud: input_event_kp: %d\n", ret);
 
     INIT_WORK(&stop_input_hook_work, do_stop_input_hook);
 }
 
-void __exit ksu_ksud_exit()
+void __exit ksu_fujisud_exit()
 {
     // TODO:
     // this should be done before unregister vfs_read_kp

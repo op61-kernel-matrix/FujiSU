@@ -211,7 +211,7 @@ object Natives {
 
         val nonRootUseDefault: Boolean = true,
         val umountModules: Boolean = true,
-        var rules: String = "", // this field is save in ksud!!
+        var rules: String = "", // this field is save in fujisud!!
 
         val flags: Long = FLAG_KSU_NO_NEW_PRIVS,
     ) : Parcelable {

@@ -14,7 +14,7 @@
 #include "feature/sucompat.h"
 #include "hook/setuid_hook.h"
 #include "policy/app_profile.h"
-#include "runtime/ksud.h"
+#include "runtime/fujisud.h"
 #include "sulog/event.h"
 #include "hook/syscall_hook.h"
 #include "hook/syscall_event_bridge.h"
@@ -38,7 +38,7 @@ static int ksu_handle_init_mark_tracker(const char __user **filename_user)
         return 0;
 
     path[sizeof(path) - 1] = '\0';
-    if (unlikely(strcmp(path, KSUD_PATH) == 0)) {
+    if (unlikely(strcmp(path, FUJISUD_PATH) == 0)) {
         escape_to_root_for_init();
     } else if (likely(strstr(path, "/app_process") == NULL && strstr(path, "/adbd") == NULL &&
                       strstr(path, "/stub_zygote") == NULL)) {
@@ -64,11 +64,11 @@ long __nocfi ksu_hook_faccessat(int orig_nr, const struct pt_regs *regs)
     return ksu_handle_faccessat_sucompat(orig_nr, (struct pt_regs *)regs);
 }
 
-DEFINE_STATIC_KEY_TRUE(ksud_execve_key);
+DEFINE_STATIC_KEY_TRUE(fujisud_execve_key);
 
-void ksu_stop_ksud_execve_hook()
+void ksu_stop_fujisud_execve_hook()
 {
-    static_branch_disable(&ksud_execve_key);
+    static_branch_disable(&fujisud_execve_key);
 }
 
 static long __nocfi ksu_hook_execve_common(int orig_nr, const struct pt_regs *regs, bool execveat)
@@ -81,11 +81,11 @@ static long __nocfi ksu_hook_execve_common(int orig_nr, const struct pt_regs *re
     struct ksu_sulog_pending_event *pending_root_execve = NULL;
     long ret;
 
-    if (static_branch_unlikely(&ksud_execve_key)) {
+    if (static_branch_unlikely(&fujisud_execve_key)) {
         if (execveat) {
-            ksu_execveat_hook_ksud(regs);
+            ksu_execveat_hook_fujisud(regs);
         } else {
-            ksu_execve_hook_ksud(regs);
+            ksu_execve_hook_fujisud(regs);
         }
     }
 

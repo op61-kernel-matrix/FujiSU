@@ -60,7 +60,7 @@ ccflags-y += -I$(srctree)/fs
 
 # Stack protector: arm64 got its per-task canary (read from sp_el0, no symbol involved) in 5.11,
 # and the module inherits the kernel's mode.  Below that the kernel uses the global
-# __stack_chk_guard, which the module then references - and that is the name `ksud insmod` cannot
+# __stack_chk_guard, which the module then references - and that is the name `fujisud insmod` cannot
 # resolve (its kallsyms walk stops at the first record that is not three fields, while the bundled
 # susfs_insmod reads the file to the end and does find it), so the load dies with
 # "Unknown symbol __stack_chk_guard".  Nothing is lost where the kernel predates the canary: the

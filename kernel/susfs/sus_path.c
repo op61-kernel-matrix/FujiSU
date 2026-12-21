@@ -2552,7 +2552,7 @@ int sus_path_del_path(const char *path)
  * this, rules could only be removed by unloading the module, so one mistyped `add_sus_path /data`
  * hid that path machine-wide - and left the target's mode relaxed (sus_path_relax_mode()) for just
  * as long.  Deliberately NOT a new CMD_SUSFS_* command: this node is ours, while the supercall
- * command space has to stay compatible with FujiSU/ksud.
+ * command space has to stay compatible with FujiSU/fujisud.
  *
  *   echo clear        > .../hide_list     all rules
  *   echo "del /path"  > .../hide_list     one rule (exact path, trailing / ignored)

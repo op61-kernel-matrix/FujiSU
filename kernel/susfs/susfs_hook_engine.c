@@ -3,7 +3,7 @@
  * susfs_hook_engine.c - consume the loader-patched inline capability map and
  * own the one HooKern initialization.
  *
- * The map is advisory: ready == 0 (ksud, a plain insmod, a failed probe) leaves
+ * The map is advisory: ready == 0 (fujisud, a plain insmod, a failed probe) leaves
  * every call site on its current mechanism.  A set bit means the loader observed
  * an out-of-line entry for that unique symbol; callers still resolve the body
  * through KallRecon and still validate its size/landing before patching.

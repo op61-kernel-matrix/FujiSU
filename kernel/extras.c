@@ -6,7 +6,7 @@
 #include "uapi/feature.h"
 #include "klog.h"
 #include "ksu.h"
-#include "runtime/ksud.h"
+#include "runtime/fujisud.h"
 #include "infra/seccomp_cache.h"
 
 // sorry for the ifdef hell
