@@ -454,7 +454,7 @@ fn init_module_buffer(mut buffer: Vec<u8>, params: &CStr) -> Result<()> {
     }
 }
 
-fn has_kernelsu_legacy() -> bool {
+fn has_fujisu_legacy() -> bool {
     use syscalls::{Sysno, syscall};
     let mut version = 0;
     const CMD_GET_VERSION: i32 = 2;
@@ -472,7 +472,7 @@ fn has_kernelsu_legacy() -> bool {
     version != 0
 }
 
-fn has_kernelsu_v2() -> bool {
+fn has_fujisu_v2() -> bool {
     use syscalls::{Sysno, syscall};
     const KSU_INSTALL_MAGIC1: u32 = 0xDEADBEEF;
     const KSU_INSTALL_MAGIC2: u32 = 0xCAFEBABE;
@@ -545,6 +545,6 @@ fn has_kernelsu_v2() -> bool {
     version != 0
 }
 
-pub fn has_kernelsu() -> bool {
-    has_kernelsu_v2() || has_kernelsu_legacy()
+pub fn has_fujisu() -> bool {
+    has_fujisu_v2() || has_fujisu_legacy()
 }

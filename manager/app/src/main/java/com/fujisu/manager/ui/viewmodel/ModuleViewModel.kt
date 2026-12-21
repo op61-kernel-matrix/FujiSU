@@ -9,7 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.fujisu.manager.ksuApp
+import com.fujisu.manager.fujiApp
 import com.fujisu.manager.ui.util.HanziToPinyin
 import com.fujisu.manager.ui.util.getModuleSize
 import com.fujisu.manager.ui.util.listModules
@@ -199,7 +199,7 @@ class ModuleViewModel : ViewModel() {
         val result = kotlin.runCatching {
             val url = m.updateJson
             Log.i(TAG, "checkUpdate url: $url")
-            val response = ksuApp.okhttpClient.newCall(
+            val response = fujiApp.okhttpClient.newCall(
                     okhttp3.Request.Builder().url(url).build()
                 ).execute()
             Log.d(TAG, "checkUpdate code: ${response.code}")

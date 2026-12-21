@@ -22,9 +22,9 @@ import okhttp3.OkHttpClient
 import java.io.File
 import java.util.*
 
-lateinit var ksuApp: KernelSUApplication
+lateinit var fujiApp: FujiSUApplication
 
-class KernelSUApplication : Application(), ViewModelStoreOwner {
+class FujiSUApplication : Application(), ViewModelStoreOwner {
 
     lateinit var okhttpClient: OkHttpClient
     private val appViewModelStore by lazy { ViewModelStore() }
@@ -32,7 +32,7 @@ class KernelSUApplication : Application(), ViewModelStoreOwner {
     override fun onCreate() {
         super.onCreate()
         LocaleHelper.migrateLegacyLocale(this)
-        ksuApp = this
+        fujiApp = this
         Shell.setDefaultBuilder(createRootShellBuilder(true))
         Shell.enableVerboseLogging = BuildConfig.DEBUG
 

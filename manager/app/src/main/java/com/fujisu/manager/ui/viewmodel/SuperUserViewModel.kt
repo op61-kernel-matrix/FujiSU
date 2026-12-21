@@ -19,7 +19,7 @@ import android.graphics.drawable.Drawable
 import androidx.lifecycle.ViewModel
 import com.fujisu.manager.IKsuInterface
 import com.fujisu.manager.Natives
-import com.fujisu.manager.ksuApp
+import com.fujisu.manager.fujiApp
 import com.fujisu.manager.ui.KsuService
 import com.fujisu.manager.ui.util.HanziToPinyin
 import com.topjohnwu.superuser.ipc.RootService
@@ -93,7 +93,7 @@ class SuperUserViewModel : ViewModel() {
             }
     }
 
-    private val prefs = ksuApp.getSharedPreferences("settings", Context.MODE_PRIVATE)!!
+    private val prefs = fujiApp.getSharedPreferences("settings", Context.MODE_PRIVATE)!!
 
     var search by mutableStateOf("")
     var showSystemApps by mutableStateOf(prefs.getBoolean("show_system_apps", false))
@@ -161,7 +161,7 @@ class SuperUserViewModel : ViewModel() {
 
         ksuConnection = connection
 
-        val intent = Intent(ksuApp, KsuService::class.java)
+        val intent = Intent(fujiApp, KsuService::class.java)
 
         val task = RootService.bindOrTask(
             intent,
@@ -172,7 +172,7 @@ class SuperUserViewModel : ViewModel() {
     }
 
     private fun stopKsuService() {
-        val intent = Intent(ksuApp, KsuService::class.java)
+        val intent = Intent(fujiApp, KsuService::class.java)
         ksuConnection?.let { RootService.unbind(it) }
         ksuConnection = null
         RootService.stop(intent)
@@ -196,7 +196,7 @@ class SuperUserViewModel : ViewModel() {
                 }
 
                 withContext(Dispatchers.IO) {
-                    val pm = ksuApp.packageManager
+                    val pm = fujiApp.packageManager
                     val allPackages = IKsuInterface.Stub.asInterface(binder).getPackages(0)
 
 

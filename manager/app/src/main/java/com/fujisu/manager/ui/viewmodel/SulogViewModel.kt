@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import com.fujisu.manager.ksuApp
+import com.fujisu.manager.fujiApp
 import com.fujisu.manager.ui.util.*
 
 data class SulogUiState(
@@ -34,7 +34,7 @@ data class SulogUiState(
 class SulogViewModel : ViewModel() {
     private val _uiState = MutableStateFlow(SulogUiState())
     val uiState: StateFlow<SulogUiState> = _uiState.asStateFlow()
-    private val prefs = ksuApp.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    private val prefs = fujiApp.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private val entriesFlow = MutableStateFlow<List<SulogEntry>>(emptyList())
     private val searchTextFlow = MutableStateFlow("")
     private val selectedFiltersFlow = MutableStateFlow(defaultSulogEventFilters())
@@ -119,8 +119,8 @@ class SulogViewModel : ViewModel() {
         val preferredFilePath = _uiState.value.selectedFilePath
         viewModelScope.launch(Dispatchers.IO) {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            if (execKsud("feature set sulog 1", true)) {
-                execKsud("feature save", true)
+            if (execFujisud("feature set sulog 1", true)) {
+                execFujisud("feature save", true)
             }
             refresh(preferredFilePath)
         }

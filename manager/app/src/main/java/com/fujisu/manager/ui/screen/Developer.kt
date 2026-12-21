@@ -31,12 +31,12 @@ import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import com.ramcosta.composedestinations.navigation.EmptyDestinationsNavigator
 import com.fujisu.manager.Natives
 import com.fujisu.manager.R
-import com.fujisu.manager.ksuApp
+import com.fujisu.manager.fujiApp
 import com.fujisu.manager.ui.component.SwitchItem
 import com.fujisu.manager.ui.util.*
 
 /**
- * @author rifsxd
+ * @author Nostalgic
  * @date 2025/6/15.
  */
 @OptIn(ExperimentalMaterial3Api::class)

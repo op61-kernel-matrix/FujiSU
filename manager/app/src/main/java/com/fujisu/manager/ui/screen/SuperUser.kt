@@ -42,7 +42,7 @@ import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.generated.destinations.AppProfileScreenDestination
 import com.ramcosta.composedestinations.generated.destinations.SulogScreenDestination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
-import com.fujisu.manager.ksuApp
+import com.fujisu.manager.fujiApp
 import com.fujisu.manager.Natives
 import com.fujisu.manager.R
 import com.fujisu.manager.ui.component.SearchAppBar
@@ -175,7 +175,7 @@ fun SuperUserScreen(navigator: DestinationsNavigator) {
                 )
             ) {
                 items(
-                    viewModel.appList.filter { it.displayIdentifier != ksuApp.packageName },
+                    viewModel.appList.filter { it.displayIdentifier != fujiApp.packageName },
                     key = { it.displayIdentifier + it.uid }
                 ) { app ->
                     AppItem(app) {

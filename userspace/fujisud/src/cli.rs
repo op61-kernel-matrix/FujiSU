@@ -42,9 +42,9 @@ enum Commands {
     /// Trigger `boot-complete` event
     BootCompleted,
 
-    /// Load kernelsu.ko and execute late-load stage scripts
+    /// Load fujisu.ko and execute late-load stage scripts
     LateLoad {
-        /// Pass allow_shell=1 when loading kernelsu.ko
+        /// Pass allow_shell=1 when loading fujisu.ko
         #[arg(long)]
         allow_shell: bool,
 

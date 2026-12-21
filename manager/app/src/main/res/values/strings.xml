@@ -6,7 +6,7 @@
     <string name="issue_report_github">Report on GitHub</string>
     <string name="issue_report_telegram">Contact via Telegram</string>
     <string name="issue_report_github_link">https://github.com/nostasukisumanager/FujiSU/issues</string>
-    <string name="issue_report_telegram_link">https://t.me/ksunext</string>
+    <string name="issue_report_telegram_link">https://t.me/fujisu</string>
     <string name="confirm">Confirm</string>
     <string name="app_name" translatable="false">FujiSU</string>
     <string name="home">Home</string>
@@ -149,6 +149,12 @@
     <string name="force_stop_app">Force stop</string>
     <string name="restart_app">Restart</string>
     <string name="settings_amoled_mode">AMOLED mode</string>
+    <string name="settings_app_theme">App theme</string>
+    <string name="settings_app_theme_summary">Pick the color identity of FujiSU</string>
+    <string name="theme_fuji_dawn">Fuji Dawn</string>
+    <string name="theme_crimson_sun">Crimson Sun</string>
+    <string name="theme_matcha_forest">Matcha Forest</string>
+    <string name="theme_amoled">Pure AMOLED</string>
     <string name="settings_amoled_mode_summary">Enable a pure black theme useful for AMOLED screens to reduce eye strain and save battery.</string>
     <string name="settings_navbar">Navigation bar</string>
     <string name="settings_navbar_summary">Enable the bottom navigation bar.</string>

@@ -103,12 +103,12 @@ pub fn init() -> Result<()> {
     // This relies on the fact that we have /proc mounted
     unlimit_kmsg();
 
-    if ksuinit::has_kernelsu() {
+    if fujiinit::has_fujisu() {
         log::info!("FujiSU may be already loaded in kernel, skip!");
     } else {
-        log::info!("Loading kernelsu.ko..");
-        if let Err(e) = load_module_from_path("/kernelsu.ko") {
-            log::error!("Cannot load kernelsu.ko: {:?}", e);
+        log::info!("Loading fujisu.ko..");
+        if let Err(e) = load_module_from_path("/fujisu.ko") {
+            log::error!("Cannot load fujisu.ko: {:?}", e);
         }
     }
 
@@ -131,6 +131,6 @@ fn load_module_from_path(path: &str) -> Result<()> {
     let buffer = std::fs::read(path).with_context(|| format!("Cannot read file {}", path))?;
     let params = std::fs::read("/ksu_config").unwrap_or_default();
     let params = unsafe { CString::from_vec_unchecked(params) };
-    log::info!("load kernelsu with params {params:?}");
-    ksuinit::load_module(&buffer, &params)
+    log::info!("load fujisu with params {params:?}");
+    fujiinit::load_module(&buffer, &params)
 }

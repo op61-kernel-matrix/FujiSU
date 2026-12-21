@@ -8,7 +8,7 @@ use std::{
 
 use crate::ksucalls;
 
-const KERNEL_PARAM_PATH: &str = "/sys/module/kernelsu";
+const KERNEL_PARAM_PATH: &str = "/sys/module/fujisu";
 
 fn read_u32(path: &PathBuf) -> Result<u32> {
     let content = std::fs::read_to_string(path)?;
@@ -65,15 +65,15 @@ pub fn insmod(module: &Path, params: &[String]) -> Result<()> {
         fs::read(&module).with_context(|| format!("read module failed: {}", module.display()))?;
 
     if ksucalls::get_info().uapi_version >= LOOKUP_SYMBOL_UAPI_VERSION {
-        ksuinit::load_module_with_resolver(&module_data, &cparams, |names| {
+        fujiinit::load_module_with_resolver(&module_data, &cparams, |names| {
             ksucalls::lookup_symbols(names).or_else(|e| {
                 log::warn!("kernel symbol lookup failed: {e:#}, using /proc/kallsyms");
-                ksuinit::resolve_kallsyms(names)
+                fujiinit::resolve_kallsyms(names)
             })
         })
     } else {
         log::info!("kernel symbol lookup unsupported, using /proc/kallsyms");
-        ksuinit::load_module(&module_data, &cparams)
+        fujiinit::load_module(&module_data, &cparams)
     }
     .with_context(|| format!("load module failed: {}", module.display()))?;
 

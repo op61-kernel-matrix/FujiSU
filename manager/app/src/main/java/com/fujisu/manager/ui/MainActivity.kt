@@ -67,7 +67,7 @@ import com.ramcosta.composedestinations.utils.isRouteOnBackStackAsState
 import com.ramcosta.composedestinations.utils.rememberDestinationsNavigator
 import com.fujisu.manager.Natives
 import com.fujisu.manager.R
-import com.fujisu.manager.ksuApp
+import com.fujisu.manager.fujiApp
 import com.fujisu.manager.ui.screen.BottomBarDestination
 import com.fujisu.manager.ui.screen.FlashIt
 import com.fujisu.manager.ui.theme.FujiSUTheme
@@ -206,6 +206,7 @@ class MainActivity : FragmentActivity() {
     var navigateLoc by mutableStateOf<NavigateLocation?>(null)
     var moduleActionId by mutableStateOf<String?>(null)
     var amoledModeState = mutableStateOf(false)
+    var appThemeState = mutableStateOf(com.fujisu.manager.ui.theme.THEME_SYSTEM)
     var navBarEnabled = mutableStateOf(true)
     private val handler = Handler(Looper.getMainLooper())
 
@@ -237,6 +238,8 @@ class MainActivity : FragmentActivity() {
         try {
             val prefsInit = getSharedPreferences("settings", MODE_PRIVATE)
             amoledModeState.value = prefsInit.getBoolean("enable_amoled", false)
+            appThemeState.value = prefsInit.getString("app_theme", com.fujisu.manager.ui.theme.THEME_SYSTEM)
+                ?: com.fujisu.manager.ui.theme.THEME_SYSTEM
             navBarEnabled.value = prefsInit.getBoolean("enable_navbar", true)
         } catch (_: Exception) {}
 
@@ -262,7 +265,7 @@ class MainActivity : FragmentActivity() {
             handleIntent(intent)
 
         setContent { Box(modifier = Modifier.fillMaxSize()) {
-            FujiSUTheme(amoledMode = amoledModeState.value) {
+            FujiSUTheme(amoledMode = amoledModeState.value, appTheme = appThemeState.value) {
                 var showSplash by remember { mutableStateOf(enableStartupAnimation) }
                 var splashRotationTarget by remember { mutableStateOf(0f) }
                 val splashRotation by animateFloatAsState(
@@ -574,7 +577,7 @@ class MainActivity : FragmentActivity() {
     @Composable
     private fun AppLockOverlay(amoledMode: Boolean) {
         if (appLockState.value) {
-            FujiSUTheme(amoledMode = amoledMode) {
+            FujiSUTheme(amoledMode = amoledMode, appTheme = appThemeState.value) {
                 androidx.compose.material3.Surface(modifier = Modifier.fillMaxSize()) {
                     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
                     var isPromptShowing by remember { mutableStateOf(false) }
@@ -632,6 +635,14 @@ class MainActivity : FragmentActivity() {
             prefs.edit().putBoolean("enable_amoled", enabled).apply()
         } catch (_: Exception) {}
         amoledModeState.value = enabled
+    }
+
+    fun setAppTheme(theme: String) {
+        try {
+            val prefs = getSharedPreferences("settings", MODE_PRIVATE)
+            prefs.edit().putString("app_theme", theme).apply()
+        } catch (_: Exception) {}
+        appThemeState.value = theme
     }
 
     fun setNavBarEnabled(enabled: Boolean) {

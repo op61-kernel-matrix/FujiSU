@@ -500,7 +500,7 @@ pub struct BootPatchArgs {
     #[arg(long, required = false)]
     adb_debug_prop: Option<String>,
 
-    /// Do not (re-)install kernelsu, only modify configs (allow_shell, etc.)
+    /// Do not (re-)install fujisu, only modify configs (allow_shell, etc.)
     #[arg(long, default_value = "false")]
     no_install: bool,
 
@@ -766,7 +766,7 @@ pub fn patch(args: BootPatchArgs) -> Result<()> {
             patcher.replace_kernel(Box::new(Cursor::new(kernel_data)), false);
         }
 
-        let kernelsu_ko: Box<dyn AsRef<[u8]>> = if no_install {
+        let fujisu_ko: Box<dyn AsRef<[u8]>> = if no_install {
             Box::new(Vec::<u8>::new())
         } else if let Some(kmod_path) = kmod {
             Box::new(map_file(&kmod_path)?)
@@ -774,14 +774,14 @@ pub fn patch(args: BootPatchArgs) -> Result<()> {
             #[cfg(target_os = "android")]
             {
                 println!("- KMI: {kmi}");
-                let name = format!("{kmi}_kernelsu.ko");
+                let name = format!("{kmi}_fujisu.ko");
                 assets::get_asset(&name).with_context(|| format!("Failed to load {name}"))?
             }
             #[cfg(not(target_os = "android"))]
             {
                 println!("- KMI: {kmi}");
                 println!("- Arch: {arch}");
-                let name = format!("{arch}/{kmi}_kernelsu.ko");
+                let name = format!("{arch}/{kmi}_fujisu.ko");
                 assets::get_asset(&name).with_context(|| format!("Failed to load {name}"))?
             }
         };
@@ -793,11 +793,11 @@ pub fn patch(args: BootPatchArgs) -> Result<()> {
         } else {
             #[cfg(not(target_os = "android"))]
             {
-                assets::get_asset(&format!("{arch}/ksuinit")).context("Failed to load ksuinit")?
+                assets::get_asset(&format!("{arch}/fujiinit")).context("Failed to load fujiinit")?
             }
             #[cfg(target_os = "android")]
             {
-                assets::get_asset("ksuinit").context("Failed to load ksuinit")?
+                assets::get_asset("fujiinit").context("Failed to load fujiinit")?
             }
         };
 
@@ -816,17 +816,17 @@ pub fn patch(args: BootPatchArgs) -> Result<()> {
             );
 
             println!("- Adding FujiSU LKM");
-            let is_kernelsu_patched = cpio.exists("kernelsu.ko");
+            let is_fujisu_patched = cpio.exists("fujisu.ko");
 
-            if !is_kernelsu_patched && cpio.exists("init") {
+            if !is_fujisu_patched && cpio.exists("init") {
                 cpio.mv("init", "init.real")?;
             }
 
             cpio.add("init", CpioEntry::regular(0o755, ksu_init))?;
-            cpio.add("kernelsu.ko", CpioEntry::regular(0o755, kernelsu_ko))?;
+            cpio.add("fujisu.ko", CpioEntry::regular(0o755, fujisu_ko))?;
 
             #[cfg(target_os = "android")]
-            if !is_kernelsu_patched
+            if !is_fujisu_patched
                 && flash
                 && let Err(e) = do_backup(&mut cpio, &boot_image_file)
             {
@@ -1025,7 +1025,7 @@ pub fn restore(args: BootRestoreArgs) -> Result<()> {
         };
 
     ensure!(
-        cpio.exists("kernelsu.ko"),
+        cpio.exists("fujisu.ko"),
         "boot image is not patched by FujiSU"
     );
 
@@ -1112,7 +1112,7 @@ fn rebuild_without_ksu(
     vendor_ramdisk_idx: Option<usize>,
 ) -> Result<Vec<u8>> {
     println!("- Removing FujiSU from boot image");
-    cpio.rm("kernelsu.ko", false);
+    cpio.rm("fujisu.ko", false);
     if cpio.exists("init.real") {
         cpio.mv("init.real", "init")?;
     }

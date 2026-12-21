@@ -13,7 +13,7 @@ on:
         required: false
         type: boolean
         default: true
-      pack_ksuinit:
+      pack_fujiinit:
         required: false
         type: boolean
         default: true
@@ -40,20 +40,20 @@ jobs:
     - name: Prepare ksu LKM fies
       if: ${{ inputs.pack_lkm }}
       run: |
-        cp aarch64-android*-ksu-lkm/*_kernelsu.ko ./userspace/ksud/bin/aarch64/
-        cp x86_64-android*-ksu-lkm/*_kernelsu.ko ./userspace/ksud/bin/x86_64/
+        cp aarch64-android*-ksu-lkm/*_fujisu.ko ./userspace/fujisud/bin/aarch64/
+        cp x86_64-android*-ksu-lkm/*_fujisu.ko ./userspace/fujisud/bin/x86_64/
 
     - name: Prepare susfs LKM fies
       if: ${{ inputs.pack_lkm }}
       run: |
-        cp aarch64-android*-susfs-lkm/*_susfs_guard_lkm.ko ./userspace/ksud/bin/aarch64/
+        cp aarch64-android*-susfs-lkm/*_susfs_guard_lkm.ko ./userspace/fujisud/bin/aarch64/
 
-    - name: Prepare ksuinit
-      if: ${{ inputs.pack_ksuinit }}
+    - name: Prepare fujiinit
+      if: ${{ inputs.pack_fujiinit }}
       run: |
-        mv ksuinit-aarch64/ksuinit ./userspace/ksud/bin/aarch64/
-        mv ksuinit-x86_64/ksuinit ./userspace/ksud/bin/x86_64/
-        mv ksuinit-riscv64/ksuinit ./userspace/ksud/bin/riscv64/
+        mv fujiinit-aarch64/fujiinit ./userspace/fujisud/bin/aarch64/
+        mv fujiinit-x86_64/fujiinit ./userspace/fujisud/bin/x86_64/
+        mv fujiinit-riscv64/fujiinit ./userspace/fujisud/bin/riscv64/
         
     - name: Setup rustup
       run: |
@@ -66,7 +66,7 @@ jobs:
         fi
     - uses: Swatinem/rust-cache@v2
       with:
-        workspaces: userspace/ksud
+        workspaces: userspace/fujisud
         cache-targets: false
         cache-bin: false
 
@@ -77,8 +77,8 @@ jobs:
     - name: Assemble LKM bootstrap
       run: |
         clang --target=aarch64-linux-gnu -c -nostdlib \
-          -o userspace/ksud/.lkm_image_bootstrap.o \
-          userspace/ksud/src/lkm_image_bootstrap.S
+          -o userspace/fujisud/.lkm_image_bootstrap.o \
+          userspace/fujisud/src/lkm_image_bootstrap.S
 
     - name: Build ksud
       env:
@@ -97,13 +97,13 @@ jobs:
           BUILTINS="$($CLANG_PATH --print-resource-dir)/lib/linux/libclang_rt.builtins-riscv64-android.a"
           export RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wno-unused-command-line-argument -C link-arg=$BUILTINS"
           export BINDGEN_EXTRA_CLANG_ARGS_riscv64_linux_android="--sysroot=${{ steps.setup-ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/sysroot -I${{ steps.setup-ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/riscv64-linux-android -I${{ steps.setup-ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include"
-          cargo +nightly-2026-09-23 build --config .github/riscv64-cargo.toml -Z build-std=std,panic_abort --target ${{ inputs.target }} --release --manifest-path ./userspace/ksud/Cargo.toml
+          cargo +nightly-2026-09-23 build --config .github/riscv64-cargo.toml -Z build-std=std,panic_abort --target ${{ inputs.target }} --release --manifest-path ./userspace/fujisud/Cargo.toml
         else
-          CROSS_NO_WARNINGS=0 cross build --target ${{ inputs.target }} --release --manifest-path ./userspace/ksud/Cargo.toml
+          CROSS_NO_WARNINGS=0 cross build --target ${{ inputs.target }} --release --manifest-path ./userspace/fujisud/Cargo.toml
         fi
 
     - name: Upload ksud artifact
       uses: actions/upload-artifact@v7
       with:
-        name: ksud-${{ inputs.target }}
-        path: userspace/ksud/target/**/release/ksud*
+        name: fujisud-${{ inputs.target }}
+        path: userspace/fujisud/target/**/release/fujisud*

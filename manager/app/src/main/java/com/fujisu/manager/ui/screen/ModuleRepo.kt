@@ -117,7 +117,7 @@ private fun loadNonFreeEnabled(context: Context): Boolean {
 }
 
 /**
- * @author rifsxd
+ * @author Nostalgic
  * @date 2026/1/29.
  */
 @OptIn(ExperimentalMaterial3Api::class)

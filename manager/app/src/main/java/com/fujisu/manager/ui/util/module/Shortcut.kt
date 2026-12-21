@@ -48,7 +48,7 @@ object Shortcut {
     ) {
         val intent = Intent(context, WebUIActivity::class.java).apply {
             action = Intent.ACTION_VIEW
-            data = "kernelsu://webui/$moduleId".toUri()
+            data = "fujisu://webui/$moduleId".toUri()
             putExtra("id", moduleId)
             putExtra("name", name)
             putExtra("from_webui_shortcut", true)

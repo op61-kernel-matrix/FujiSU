@@ -53,7 +53,10 @@ fun getGitCommitCount(): Int {
 }
 
 fun getGitDescribe(): String {
-    return runGit("describe", "--tags", "--always") ?: "1.0.0"
+    // Prefer a release tag (v1.0.0 / v1.0.0-3-gabc123). Never fall back to a bare
+    // commit hash — FujiSU builds must read like product versions ("1.0.0"), not
+    // git plumbing. Without any tag we report the base product version.
+    return runGit("describe", "--tags") ?: "1.0.0"
 }
 
 fun getVersionCode(): Int {

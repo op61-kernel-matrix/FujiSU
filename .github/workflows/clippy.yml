@@ -25,7 +25,7 @@ jobs:
       - run: rustup update stable
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: userspace/ksud
+          workspaces: userspace/fujisud
 
       - name: Install cross
         run: |
@@ -33,7 +33,7 @@ jobs:
 
       - name: Run clippy
         run: |
-          cross clippy --manifest-path userspace/ksud/Cargo.toml --target aarch64-linux-android --release
-          cross clippy --manifest-path userspace/ksud/Cargo.toml --target x86_64-linux-android --release
-          cross clippy --manifest-path userspace/ksuinit/Cargo.toml --target aarch64-linux-android --release
-          cross clippy --manifest-path userspace/ksuinit/Cargo.toml --target x86_64-linux-android --release
+          cross clippy --manifest-path userspace/fujisud/Cargo.toml --target aarch64-linux-android --release
+          cross clippy --manifest-path userspace/fujisud/Cargo.toml --target x86_64-linux-android --release
+          cross clippy --manifest-path userspace/fujiinit/Cargo.toml --target aarch64-linux-android --release
+          cross clippy --manifest-path userspace/fujiinit/Cargo.toml --target x86_64-linux-android --release

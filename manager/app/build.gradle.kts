@@ -68,7 +68,7 @@ android {
     applicationVariants.all {
         outputs.forEach {
             val output = it as BaseVariantOutputImpl
-            output.outputFileName = "FujiSU_${managerVersionName}_${managerVersionCode}-$name.apk"
+            output.outputFileName = "FujiSU_${managerVersionName}-${managerVersionCode}-$name.apk"
         }
         kotlin.sourceSets {
             getByName(name) {

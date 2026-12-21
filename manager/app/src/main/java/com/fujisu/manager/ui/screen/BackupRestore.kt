@@ -31,7 +31,7 @@ import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import com.ramcosta.composedestinations.navigation.EmptyDestinationsNavigator
 import com.fujisu.manager.R
-import com.fujisu.manager.ksuApp
+import com.fujisu.manager.fujiApp
 import com.fujisu.manager.ui.LocalNavBarEnabled
 import com.fujisu.manager.ui.LocalScrollState
 import com.fujisu.manager.ui.component.rememberLoadingDialog
@@ -57,14 +57,14 @@ private suspend fun backupModulesToUri(uri: Uri): Boolean = withContext(Dispatch
     if (modulesDir.listFiles()?.isEmpty() != false) return@withContext false
 
     val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-    val tmpPath   = "${ksuApp.cacheDir}/modules_backup_$timestamp.tar"
+    val tmpPath   = "${fujiApp.cacheDir}/modules_backup_$timestamp.tar"
 
     val tarCmd = "$BUSYBOX tar -cpf '$tmpPath' -C /data/adb/modules \$(ls /data/adb/modules)"
     if (!ShellUtils.fastCmdResult(tarCmd)) return@withContext false
 
     return@withContext try {
         SuFile(tmpPath).newInputStream().use { input ->
-            ksuApp.contentResolver.openOutputStream(uri)?.use { out ->
+            fujiApp.contentResolver.openOutputStream(uri)?.use { out ->
                 input.copyTo(out)
             }
         }
@@ -85,14 +85,14 @@ private suspend fun backupAllowlistToUri(uri: Uri): Boolean = withContext(Dispat
     if (!SuFile("/data/adb/ksu/.allowlist").exists()) return@withContext false
 
     val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-    val tmpPath   = "${ksuApp.cacheDir}/allowlist_backup_$timestamp.tar"
+    val tmpPath   = "${fujiApp.cacheDir}/allowlist_backup_$timestamp.tar"
 
     val tarCmd = "$BUSYBOX tar -cpf '$tmpPath' -C /data/adb/ksu .allowlist"
     if (!ShellUtils.fastCmdResult(tarCmd)) return@withContext false
 
     return@withContext try {
         SuFile(tmpPath).newInputStream().use { input ->
-            ksuApp.contentResolver.openOutputStream(uri)?.use { out ->
+            fujiApp.contentResolver.openOutputStream(uri)?.use { out ->
                 input.copyTo(out)
             }
         }
@@ -111,10 +111,10 @@ private suspend fun backupAllowlistToUri(uri: Uri): Boolean = withContext(Dispat
  */
 private suspend fun restoreModulesFromUri(uri: Uri): Boolean = withContext(Dispatchers.IO) {
     val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-    val tmpPath   = "${ksuApp.cacheDir}/modules_restore_$timestamp.tar"
+    val tmpPath   = "${fujiApp.cacheDir}/modules_restore_$timestamp.tar"
 
     try {
-        ksuApp.contentResolver.openInputStream(uri)?.use { input ->
+        fujiApp.contentResolver.openInputStream(uri)?.use { input ->
             SuFile(tmpPath).newOutputStream().use { out ->
                 input.copyTo(out)
             }
@@ -137,10 +137,10 @@ private suspend fun restoreModulesFromUri(uri: Uri): Boolean = withContext(Dispa
  */
 private suspend fun restoreAllowlistFromUri(uri: Uri): Boolean = withContext(Dispatchers.IO) {
     val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-    val tmpPath   = "${ksuApp.cacheDir}/allowlist_restore_$timestamp.tar"
+    val tmpPath   = "${fujiApp.cacheDir}/allowlist_restore_$timestamp.tar"
 
     try {
-        ksuApp.contentResolver.openInputStream(uri)?.use { input ->
+        fujiApp.contentResolver.openInputStream(uri)?.use { input ->
             SuFile(tmpPath).newOutputStream().use { out ->
                 input.copyTo(out)
             }

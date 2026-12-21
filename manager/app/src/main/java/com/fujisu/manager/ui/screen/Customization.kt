@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Contrast
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Animation
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.ViewCarousel
@@ -51,7 +52,7 @@ import com.fujisu.manager.ui.util.LocalSnackbarHost
 import com.fujisu.manager.ui.util.LocaleHelper
 
 /**
- * @author rifsxd
+ * @author Nostalgic
  * @date 2025/6/1.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -85,6 +86,16 @@ fun CustomizationScreen(navigator: DestinationsNavigator) {
         mutableStateOf(LocaleHelper.getCurrentAppLocale(context))
     }
     var showLanguageSheet by remember { mutableStateOf(false) }
+    var showThemeSheet by remember { mutableStateOf(false) }
+    var currentAppTheme by remember {
+        mutableStateOf(
+            prefs.getString("app_theme", com.fujisu.manager.ui.theme.THEME_SYSTEM)
+                ?: com.fujisu.manager.ui.theme.THEME_SYSTEM
+        )
+    }
+    val themeLabelMap = com.fujisu.manager.ui.theme.themeEntries.associate { (id, resId) ->
+        id to context.getString(resId)
+    }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         currentAppLocale = LocaleHelper.getCurrentAppLocale(context)
@@ -142,6 +153,22 @@ fun CustomizationScreen(navigator: DestinationsNavigator) {
                 supportingContent = { Text(currentLanguageDisplay) },
                 modifier = Modifier.clickable {
                     showLanguageSheet = true
+                }
+            )
+
+            val appThemeTitle = stringResource(id = R.string.settings_app_theme)
+            ListItem(
+                leadingContent = {
+                    Icon(Icons.Filled.Palette, appThemeTitle)
+                },
+                headlineContent = { Text(
+                    text = appThemeTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                ) },
+                supportingContent = { Text(themeLabelMap[currentAppTheme] ?: currentAppTheme) },
+                modifier = Modifier.clickable {
+                    showThemeSheet = true
                 }
             )
 
@@ -211,6 +238,22 @@ fun CustomizationScreen(navigator: DestinationsNavigator) {
         }
     }
 
+    if (showThemeSheet) {
+        ThemeBottomSheet(
+            selectedTheme = currentAppTheme,
+            onDismiss = { showThemeSheet = false },
+            onThemeSelected = { theme ->
+                showThemeSheet = false
+                if (theme != currentAppTheme) {
+                    val activity = context as? MainActivity
+                    activity?.setAppTheme(theme)
+                    prefs.edit { putString("app_theme", theme) }
+                    currentAppTheme = theme
+                }
+            }
+        )
+    }
+
     if (showLanguageSheet) {
         LanguageBottomSheet(
             options = languageOptions,
@@ -277,6 +320,60 @@ private fun LanguageBottomSheet(
                             selected = selected,
                             role = Role.RadioButton,
                             onClick = { onLanguageSelected(tag) }
+                        )
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ThemeBottomSheet(
+    selectedTheme: String,
+    onDismiss: () -> Unit,
+    onThemeSelected: (String) -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState()
+    val context = LocalContext.current
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.background
+    ) {
+        Text(
+            text = stringResource(R.string.settings_app_theme),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Black,
+            modifier = Modifier
+                .padding(horizontal = 24.dp, vertical = 8.dp)
+                .semantics { heading() }
+        )
+
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = false)
+                .selectableGroup(),
+            contentPadding = PaddingValues(bottom = 24.dp)
+        ) {
+            items(com.fujisu.manager.ui.theme.themeEntries, key = { (id, _) -> id }) { (id, resId) ->
+                val selected = id == selectedTheme
+                ListItem(
+                    headlineContent = { Text(stringResource(resId)) },
+                    trailingContent = {
+                        RadioButton(selected = selected, onClick = null)
+                    },
+                    colors = ListItemDefaults.colors(
+                        containerColor = MaterialTheme.colorScheme.background
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .selectable(
+                            selected = selected,
+                            role = Role.RadioButton,
+                            onClick = { onThemeSelected(id) }
                         )
                 )
             }

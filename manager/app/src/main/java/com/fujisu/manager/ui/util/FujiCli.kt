@@ -15,7 +15,7 @@ import android.util.Log
 import com.fujisu.manager.BuildConfig
 import com.fujisu.manager.Natives
 import com.fujisu.manager.R
-import com.fujisu.manager.ksuApp
+import com.fujisu.manager.fujiApp
 import com.topjohnwu.superuser.CallbackList
 import com.topjohnwu.superuser.Shell
 import com.topjohnwu.superuser.ShellUtils
@@ -36,8 +36,8 @@ import java.util.zip.ZipFile
 private const val TAG = "KsuCli"
 private const val BUSYBOX = "/data/adb/ksu/bin/busybox"
 
-private fun getKsuDaemonPath(): String {
-    return ksuApp.applicationInfo.nativeLibraryDir + File.separator + "libksud.so"
+private fun getFujiDaemonPath(): String {
+    return fujiApp.applicationInfo.nativeLibraryDir + File.separator + "libfujisud.so"
 }
 
 // Single-quote a value for safe interpolation
@@ -70,7 +70,7 @@ fun Uri.getFileName(context: Context): String? {
 fun createRootShellBuilder(globalMnt: Boolean = false): Shell.Builder {
     return Shell.Builder.create().run {
         val cmd = buildString {
-            append("${getKsuDaemonPath()} debug su")
+            append("${getFujiDaemonPath()} debug su")
             if (globalMnt) append(" -g")
             append(" || ")
             append("su")
@@ -93,13 +93,13 @@ fun createRootShell(globalMnt: Boolean = false): Shell {
     }
 }
 
-fun execKsud(args: String, newShell: Boolean = false, globalMnt: Boolean = false): Boolean {
+fun execFujisud(args: String, newShell: Boolean = false, globalMnt: Boolean = false): Boolean {
     return if (newShell) {
         withNewRootShell(globalMnt = globalMnt) {
-            ShellUtils.fastCmdResult(this, "${getKsuDaemonPath()} $args")
+            ShellUtils.fastCmdResult(this, "${getFujiDaemonPath()} $args")
         }
     } else {
-        ShellUtils.fastCmdResult("${getKsuDaemonPath()} $args")
+        ShellUtils.fastCmdResult("${getFujiDaemonPath()} $args")
     }
 }
 
@@ -107,7 +107,7 @@ suspend fun getFeatureStatus(feature: String): String = withContext(Dispatchers.
     val shell = createRootShell(true)
     
     val out = shell.newJob()
-        .add("${getKsuDaemonPath()} feature check $feature").to(ArrayList<String>(), null).exec().out
+        .add("${getFujiDaemonPath()} feature check $feature").to(ArrayList<String>(), null).exec().out
     out.firstOrNull()?.trim().orEmpty()
 }
 
@@ -120,21 +120,21 @@ private suspend fun readFeatureValue(args: String): Long? = withContext(Dispatch
     val shell = createRootShell(true)
     
     val out = shell.newJob()
-        .add("${getKsuDaemonPath()} feature get $args").to(ArrayList<String>(), null).exec().out
+        .add("${getFujiDaemonPath()} feature get $args").to(ArrayList<String>(), null).exec().out
     val valueLine = out.firstOrNull { it.trim().startsWith("Value:") } ?: return@withContext null
     valueLine.substringAfter("Value:").trim().toLongOrNull()
 }
 
 fun install() {
     val start = SystemClock.elapsedRealtime()
-    val libadbroot = File(ksuApp.applicationInfo.nativeLibraryDir, "libadbroot.so").absolutePath
-    val result = execKsud("install --libadbroot $libadbroot", true)
+    val libadbroot = File(fujiApp.applicationInfo.nativeLibraryDir, "libadbroot.so").absolutePath
+    val result = execFujisud("install --libadbroot $libadbroot", true)
     Log.w(TAG, "install result: $result, cost: ${SystemClock.elapsedRealtime() - start}ms")
 }
 
 fun listModules(): String {
     val out =
-        Shell.cmd("${getKsuDaemonPath()} module list").to(ArrayList(), null).exec().out
+        Shell.cmd("${getFujiDaemonPath()} module list").to(ArrayList(), null).exec().out
     return out.joinToString("\n").ifBlank { "[]" }
 }
 
@@ -154,21 +154,21 @@ fun toggleModule(id: String, enable: Boolean): Boolean {
     } else {
         "module disable $id"
     }
-    val result = execKsud(cmd, true)
+    val result = execFujisud(cmd, true)
     Log.i(TAG, "$cmd result: $result")
     return result
 }
 
 fun uninstallModule(id: String): Boolean {
     val cmd = "module uninstall $id"
-    val result = execKsud(cmd, true)
+    val result = execFujisud(cmd, true)
     Log.i(TAG, "uninstall module $id result: $result")
     return result
 }
 
 fun restoreModule(id: String): Boolean {
     val cmd = "module restore $id"
-    val result = execKsud(cmd, true)
+    val result = execFujisud(cmd, true)
     Log.i(TAG, "restore module $id result: $result")
     return result
 }
@@ -265,14 +265,14 @@ fun flashModule(
     onStdout: (String) -> Unit,
     onStderr: (String) -> Unit
 ): FlashResult {
-    val resolver = ksuApp.contentResolver
+    val resolver = fujiApp.contentResolver
     with(resolver.openInputStream(uri)) {
-        val file = File(ksuApp.cacheDir, "module.zip")
+        val file = File(fujiApp.cacheDir, "module.zip")
         file.outputStream().use { output ->
             this?.copyTo(output)
         }
         val cmd = "module install ${file.absolutePath}"
-        val result = flashWithIO("${getKsuDaemonPath()} $cmd", onStdout, onStderr)
+        val result = flashWithIO("${getFujiDaemonPath()} $cmd", onStdout, onStderr)
         Log.i("FujiSU", "install module $uri result: $result")
 
         val showReboot = result.isSuccess && moduleNeedsReboot(file)
@@ -321,7 +321,7 @@ fun runModuleAction(
         }
     }
 
-    val result = shell.newJob().add("${getKsuDaemonPath()} module action '$moduleId'")
+    val result = shell.newJob().add("${getFujiDaemonPath()} module action '$moduleId'")
         .to(stdoutCallback, stderrCallback).exec()
     Log.i("FujiSU", "Module runAction result: $result")
 
@@ -331,14 +331,14 @@ fun runModuleAction(
 fun restoreBoot(
     onStdout: (String) -> Unit, onStderr: (String) -> Unit
 ): FlashResult {
-    val result = flashWithIO("${getKsuDaemonPath()} boot-restore -f", onStdout, onStderr)
+    val result = flashWithIO("${getFujiDaemonPath()} boot-restore -f", onStdout, onStderr)
     return FlashResult(result)
 }
 
 fun uninstallPermanently(
     onStdout: (String) -> Unit, onStderr: (String) -> Unit
 ): FlashResult {
-    val result = flashWithIO("${getKsuDaemonPath()} uninstall --package-name ${BuildConfig.APPLICATION_ID}", onStdout, onStderr)
+    val result = flashWithIO("${getFujiDaemonPath()} uninstall --package-name ${BuildConfig.APPLICATION_ID}", onStdout, onStderr)
     return FlashResult(result)
 }
 
@@ -358,11 +358,11 @@ fun installBoot(
     onStdout: (String) -> Unit,
     onStderr: (String) -> Unit,
 ): FlashResult {
-    val resolver = ksuApp.contentResolver
+    val resolver = fujiApp.contentResolver
 
     val bootFile = bootUri?.let { uri ->
         with(resolver.openInputStream(uri)) {
-            val bootFile = File(ksuApp.cacheDir, "boot.img")
+            val bootFile = File(fujiApp.cacheDir, "boot.img")
             bootFile.outputStream().use { output ->
                 this?.copyTo(output)
             }
@@ -396,7 +396,7 @@ fun installBoot(
     when (lkm) {
         is LkmSelection.LkmUri -> {
             lkmFile = with(resolver.openInputStream(lkm.uri)) {
-                val file = File(ksuApp.cacheDir, "kernelsu-tmp-lkm.ko")
+                val file = File(fujiApp.cacheDir, "fujisu-tmp-lkm.ko")
                 file.outputStream().use { output ->
                     this?.copyTo(output)
                 }
@@ -420,7 +420,7 @@ fun installBoot(
         Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
     cmd += " -o $downloadsDir"
 
-    val result = flashWithIO("${getKsuDaemonPath()} $cmd", onStdout, onStderr)
+    val result = flashWithIO("${getFujiDaemonPath()} $cmd", onStdout, onStderr)
     Log.i("FujiSU", "install boot result: ${result.isSuccess}")
 
     bootFile?.delete()
@@ -433,7 +433,7 @@ fun installBoot(
 fun reboot(reason: String = "") {
     if (reason == "soft-reboot") {
         // ksud (userspace)
-        com.fujisu.manager.ui.util.execKsud("soft-reboot", true, true)
+        com.fujisu.manager.ui.util.execFujisud("soft-reboot", true, true)
         return
     }
 
@@ -449,10 +449,10 @@ fun flashAnyKernelZip(
     onStdout: (String) -> Unit,
     onStderr: (String) -> Unit
 ): FlashResult {
-    val resolver = ksuApp.contentResolver
+    val resolver = fujiApp.contentResolver
 
     val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-    val tmpFile = File(ksuApp.cacheDir, "anykernel_${timestamp}.zip")
+    val tmpFile = File(fujiApp.cacheDir, "anykernel_${timestamp}.zip")
     resolver.openInputStream(uri).use { input ->
         tmpFile.outputStream().use { out ->
             input?.copyTo(out)
@@ -461,7 +461,7 @@ fun flashAnyKernelZip(
 
     val destZip = tmpFile.absolutePath
     val destZipName = File(destZip).name
-    val destDirFile = File(ksuApp.cacheDir, "anykernel3_${timestamp}")
+    val destDirFile = File(fujiApp.cacheDir, "anykernel3_${timestamp}")
     val destDir = destDirFile.absolutePath
 
     // Validate that the zip contains the required META-INF installer script
@@ -515,12 +515,12 @@ fun isInitBoot(): Boolean {
 
 suspend fun getCurrentKmi(): String = withContext(Dispatchers.IO) {
     val cmd = "boot-info current-kmi"
-    ShellUtils.fastCmd("${getKsuDaemonPath()} $cmd")
+    ShellUtils.fastCmd("${getFujiDaemonPath()} $cmd")
 }
 
 suspend fun getSupportedKmis(): List<String> = withContext(Dispatchers.IO) {
     val cmd = "boot-info supported-kmis"
-    val out = Shell.cmd("${getKsuDaemonPath()} $cmd").to(ArrayList(), null).exec().out
+    val out = Shell.cmd("${getFujiDaemonPath()} $cmd").to(ArrayList(), null).exec().out
     out.filter { it.isNotBlank() }.map { it.trim() }
 }
 
@@ -533,11 +533,11 @@ fun loadSusfsGuardLkm(kmi: String? = null): Boolean {
             append(kmi)
         }
     }
-    return execKsud(args, newShell = true, globalMnt = true)
+    return execFujisud(args, newShell = true, globalMnt = true)
 }
 
 fun unloadSusfsGuardLkm(): Boolean =
-    execKsud("susfs unload", newShell = true, globalMnt = true)
+    execFujisud("susfs unload", newShell = true, globalMnt = true)
 
 suspend fun isSusfsGuardLkmLoaded(): Boolean = withContext(Dispatchers.IO) {
     createRootShell(true).newJob()
@@ -549,7 +549,7 @@ suspend fun isSusfsGuardLkmLoaded(): Boolean = withContext(Dispatchers.IO) {
 suspend fun getSusfsAutoLoadEnabled(): Boolean = withContext(Dispatchers.IO) {
     val shell = createRootShell(true)
     val result = shell.newJob()
-        .add("${getKsuDaemonPath()} susfs autoload status")
+        .add("${getFujiDaemonPath()} susfs autoload status")
         .to(ArrayList<String>(), null)
         .exec()
     result.isSuccess && result.out.any { it.trim() == "enabled" }
@@ -564,18 +564,18 @@ fun setSusfsAutoLoadEnabled(enabled: Boolean, fallbackKmi: String? = null): Bool
     } else {
         "susfs autoload disable"
     }
-    return execKsud(args, newShell = true, globalMnt = true)
+    return execFujisud(args, newShell = true, globalMnt = true)
 }
 
 suspend fun isAbDevice(): Boolean = withContext(Dispatchers.IO) {
     val cmd = "boot-info is-ab-device"
-    ShellUtils.fastCmd("${getKsuDaemonPath()} $cmd").trim().toBoolean()
+    ShellUtils.fastCmd("${getFujiDaemonPath()} $cmd").trim().toBoolean()
 }
 
 suspend fun getDefaultPartition(): String = withContext(Dispatchers.IO) {
     if (rootAvailable()) {
         val cmd = "boot-info default-partition"
-        ShellUtils.fastCmd("${getKsuDaemonPath()} $cmd").trim()
+        ShellUtils.fastCmd("${getFujiDaemonPath()} $cmd").trim()
     } else {
         if (!Os.uname().release.contains("android12-")) "init_boot" else "boot"
     }
@@ -587,13 +587,13 @@ suspend fun getSlotSuffix(ota: Boolean): String = withContext(Dispatchers.IO) {
     } else {
         "boot-info slot-suffix"
     }
-    ShellUtils.fastCmd("${getKsuDaemonPath()} $cmd").trim()
+    ShellUtils.fastCmd("${getFujiDaemonPath()} $cmd").trim()
 }
 
 suspend fun getAvailablePartitions(): List<String> = withContext(Dispatchers.IO) {
     val shell = createRootShell(true)
     val cmd = "boot-info available-partitions"
-    val out = shell.newJob().add("${getKsuDaemonPath()} $cmd").to(ArrayList(), null).exec().out
+    val out = shell.newJob().add("${getFujiDaemonPath()} $cmd").to(ArrayList(), null).exec().out
     out.filter { it.isNotBlank() }.map { it.trim() }
 }
 
@@ -608,33 +608,33 @@ fun isSepolicyValid(rules: String?): Boolean {
         return true
     }
     val result =
-        Shell.cmd("${getKsuDaemonPath()} sepolicy check ${rules.shellQuote()}").to(ArrayList(), null)
+        Shell.cmd("${getFujiDaemonPath()} sepolicy check ${rules.shellQuote()}").to(ArrayList(), null)
             .exec()
     return result.isSuccess
 }
 
 fun getSepolicy(pkg: String): String {
     val result =
-        Shell.cmd("${getKsuDaemonPath()} profile get-sepolicy ${pkg.shellQuote()}").to(ArrayList(), null)
+        Shell.cmd("${getFujiDaemonPath()} profile get-sepolicy ${pkg.shellQuote()}").to(ArrayList(), null)
             .exec()
     Log.i(TAG, "code: ${result.code}, out: ${result.out}, err: ${result.err}")
     return result.out.joinToString("\n")
 }
 
 fun setSepolicy(pkg: String, rules: String): Boolean {
-    val result = Shell.cmd("${getKsuDaemonPath()} profile set-sepolicy ${pkg.shellQuote()} ${rules.shellQuote()}")
+    val result = Shell.cmd("${getFujiDaemonPath()} profile set-sepolicy ${pkg.shellQuote()} ${rules.shellQuote()}")
         .to(ArrayList(), null).exec()
     Log.i(TAG, "set sepolicy result: ${result.code}")
     return result.isSuccess
 }
 
 fun listAppProfileTemplates(): List<String> {
-    return Shell.cmd("${getKsuDaemonPath()} profile list-templates").to(ArrayList(), null)
+    return Shell.cmd("${getFujiDaemonPath()} profile list-templates").to(ArrayList(), null)
         .exec().out
 }
 
 fun getAppProfileTemplate(id: String): String {
-    return Shell.cmd("${getKsuDaemonPath()} profile get-template ${id.shellQuote()}")
+    return Shell.cmd("${getFujiDaemonPath()} profile get-template ${id.shellQuote()}")
         .to(ArrayList(), null).exec().out.joinToString("\n")
 }
 
@@ -654,7 +654,7 @@ fun getFileName(context: Context, uri: Uri): String {
 }
 
 fun currentMountSystem(): String {
-    val result = ShellUtils.fastCmd("${getKsuDaemonPath()} module mount").trim()
+    val result = ShellUtils.fastCmd("${getFujiDaemonPath()} module mount").trim()
     return result.substringAfter(":").substringAfter(" ").trim()
 }
 
@@ -696,33 +696,33 @@ fun restartActivity(context: Context) {
 }
 
 fun getSuSFS(): String {
-    return ShellUtils.fastCmd("${getKsuDaemonPath()} susfs support")
+    return ShellUtils.fastCmd("${getFujiDaemonPath()} susfs support")
 }
 
 fun getSuSFSVersion(): String {
-    return ShellUtils.fastCmd("${getKsuDaemonPath()} susfs version")
+    return ShellUtils.fastCmd("${getFujiDaemonPath()} susfs version")
 }
 
 fun getSuSFSVariant(): String {
-    return ShellUtils.fastCmd("${getKsuDaemonPath()} susfs variant")
+    return ShellUtils.fastCmd("${getFujiDaemonPath()} susfs variant")
 }
 
 fun getSuSFSFeatures(): String {
-    return ShellUtils.fastCmd("${getKsuDaemonPath()} susfs features")
+    return ShellUtils.fastCmd("${getFujiDaemonPath()} susfs features")
 }
 
 fun getMetaModule(): String {
-    return ShellUtils.fastCmd("${getKsuDaemonPath()} module metamodule")
+    return ShellUtils.fastCmd("${getFujiDaemonPath()} module metamodule")
 }
 
 fun setAppProfileTemplate(id: String, template: String): Boolean {
-    val cmd = """${getKsuDaemonPath()} profile set-template ${id.shellQuote()} ${template.shellQuote()}"""
+    val cmd = """${getFujiDaemonPath()} profile set-template ${id.shellQuote()} ${template.shellQuote()}"""
     return Shell.cmd(cmd)
         .to(ArrayList(), null).exec().isSuccess
 }
 
 fun deleteAppProfileTemplate(id: String): Boolean {
-    return Shell.cmd("${getKsuDaemonPath()} profile delete-template ${id.shellQuote()}")
+    return Shell.cmd("${getFujiDaemonPath()} profile delete-template ${id.shellQuote()}")
         .to(ArrayList(), null).exec().isSuccess
 }
 
@@ -746,7 +746,7 @@ fun restartApp(packageName: String) {
 fun getRiskStatus(): Boolean? {
     return runCatching {
         val out = ShellUtils
-            .fastCmd("${getKsuDaemonPath()} module risk status")
+            .fastCmd("${getFujiDaemonPath()} module risk status")
             .trim()
 
         when {
@@ -762,7 +762,7 @@ fun setRisk(enabled: Boolean): Boolean {
         val command = if (enabled) "enable" else "disable"
 
         ShellUtils.fastCmdResult(
-            "${getKsuDaemonPath()} module risk $command"
+            "${getFujiDaemonPath()} module risk $command"
         )
     }.getOrDefault(false)
 }

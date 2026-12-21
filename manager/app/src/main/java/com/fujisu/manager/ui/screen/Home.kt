@@ -22,9 +22,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,7 +40,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -772,6 +776,45 @@ private fun TopBar(
 
 
 @Composable
+private fun FujiSilhouette(
+    modifier: Modifier = Modifier,
+    color: Color = Color.White
+) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val paint = color.copy(alpha = 0.10f)
+
+        // Sun — a crisp circle rising behind the far peak
+        drawCircle(
+            color = paint,
+            radius = w * 0.09f,
+            center = androidx.compose.ui.geometry.Offset(w * 0.74f, h * 0.34f)
+        )
+
+        // Main peak (Mt. Fuji) — broad triangle with a softly truncated summit
+        val mainPeak = Path().apply {
+            moveTo(w * 0.02f, h)
+            lineTo(w * 0.38f, h * 0.18f)
+            lineTo(w * 0.46f, h * 0.30f)
+            lineTo(w * 0.52f, h * 0.24f)
+            lineTo(w * 0.95f, h)
+            close()
+        }
+        drawPath(path = mainPeak, color = paint)
+
+        // Foreground ridge — adds depth
+        val ridge = Path().apply {
+            moveTo(-w * 0.05f, h)
+            lineTo(w * 0.30f, h * 0.55f)
+            lineTo(w * 0.55f, h)
+            close()
+        }
+        drawPath(path = ridge, color = paint.copy(alpha = 0.14f))
+    }
+}
+
+@Composable
 private fun StatusCard(
     kernelVersionParam: KernelVersion,
     ksuVersionParam: Int?,
@@ -781,15 +824,47 @@ private fun StatusCard(
     ksuVersionTagParam: String? = null,
     onClickInstall: () -> Unit = {}
 ) {
-    val context = LocalContext.current
+    val installed = ksuVersionParam != null
+    val gradient = Brush.horizontalGradient(
+        colors = listOf(
+            com.fujisu.manager.ui.theme.FujiHeroStart,
+            com.fujisu.manager.ui.theme.FujiHeroMid,
+            com.fujisu.manager.ui.theme.FujiHeroEnd
+        )
+    )
 
-    ElevatedCard(
-        colors = CardDefaults.elevatedCardColors(containerColor = run {
-            if (ksuVersionParam != null) MaterialTheme.colorScheme.primary
-            else if (kernelVersionParam.isGKI()) MaterialTheme.colorScheme.secondaryContainer
-            else MaterialTheme.colorScheme.errorContainer
-        })
+    val heroColors = CardDefaults.cardColors(
+        containerColor = Color.Transparent,
+        contentColor = Color.White
+    )
+    val fallbackColors = CardDefaults.cardColors(
+        containerColor = if (kernelVersionParam.isGKI())
+            MaterialTheme.colorScheme.secondaryContainer
+        else
+            MaterialTheme.colorScheme.errorContainer,
+        contentColor = if (kernelVersionParam.isGKI())
+            MaterialTheme.colorScheme.onSecondaryContainer
+        else
+            MaterialTheme.colorScheme.onErrorContainer
+    )
+
+    Card(
+        colors = if (installed) heroColors else fallbackColors,
+        shape = RoundedCornerShape(28.dp)
     ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (installed) Modifier.background(gradient) else Modifier)
+        ) {
+            if (installed) {
+                FujiSilhouette(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .size(width = 180.dp, height = 110.dp)
+                        .padding(end = 8.dp)
+                )
+            }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -806,15 +881,12 @@ private fun StatusCard(
                         "$mode (" + kernelVersionParam.getKernelType() + ")"
                     } else kernelVersionParam.getKernelType()
 
-                    Icon(
-                        imageVector = Icons.Filled.Mood,
-                        contentDescription = null
-                    )
+                    val chipContainer = Color.White.copy(alpha = 0.18f)
+                    val onChip = Color.White
+
                     Column(
-                        modifier = Modifier.padding(start = 20.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        val labelStyle = LabelItemDefaults.style
                         TextRow(
                             trailingContent = {
                                 Row(
@@ -826,7 +898,7 @@ private fun StatusCard(
                                             {
                                                 Icon(
                                                     imageVector = Icons.Filled.Security,
-                                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                    tint = onChip,
                                                     contentDescription = null
                                                 )
                                             }
@@ -834,7 +906,7 @@ private fun StatusCard(
                                             {
                                                 Icon(
                                                     imageVector = Icons.Filled.VerifiedUser,
-                                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                    tint = onChip,
                                                     contentDescription = null
                                                 )
                                             }
@@ -842,13 +914,13 @@ private fun StatusCard(
                                         text = {
                                             Text(
                                                 text = workingMode,
-                                                style = labelStyle.textStyle.copy(
-                                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                style = LabelItemDefaults.style.textStyle.copy(
+                                                    color = onChip,
                                                 )
                                             )
                                         },
                                         style = LabelItemDefaults.style.copy(
-                                            containerColor = MaterialTheme.colorScheme.secondaryContainer
+                                            containerColor = chipContainer
                                         )
                                     )
                                     if (isSuCompatDisabled()) {
@@ -856,20 +928,20 @@ private fun StatusCard(
                                             icon = {
                                                 Icon(
                                                     imageVector = Icons.Filled.Warning,
-                                                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                                    tint = onChip,
                                                     contentDescription = null
                                                 )
                                             },
                                             text = {
                                                 Text(
                                                     text = stringResource(R.string.sucompat_disabled),
-                                                    style = labelStyle.textStyle.copy(
-                                                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                                    style = LabelItemDefaults.style.textStyle.copy(
+                                                        color = onChip,
                                                     )
                                                 )
                                             },
                                             style = LabelItemDefaults.style.copy(
-                                                containerColor = MaterialTheme.colorScheme.tertiaryContainer
+                                                containerColor = chipContainer
                                             )
                                         )
                                     }
@@ -878,20 +950,20 @@ private fun StatusCard(
                                             icon = {
                                                 Icon(
                                                     imageVector = Icons.Filled.Warning,
-                                                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                                                    tint = onChip,
                                                     contentDescription = null
                                                 )
                                             },
                                             text = {
                                                 Text(
                                                     text = stringResource(R.string.jailbreak_mode),
-                                                    style = labelStyle.textStyle.copy(
-                                                        color = MaterialTheme.colorScheme.onErrorContainer,
+                                                    style = LabelItemDefaults.style.textStyle.copy(
+                                                        color = onChip,
                                                     )
                                                 )
                                             },
                                             style = LabelItemDefaults.style.copy(
-                                                containerColor = MaterialTheme.colorScheme.errorContainer
+                                                containerColor = Color.White.copy(alpha = 0.28f)
                                             )
                                         )
                                     }
@@ -900,8 +972,9 @@ private fun StatusCard(
                         ) {
                             Text(
                                 text = stringResource(id = R.string.home_working),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
                             )
                         }
 
@@ -916,18 +989,19 @@ private fun StatusCard(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 text = versionText,
-                                style = MaterialTheme.typography.bodySmall
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color.White.copy(alpha = 0.85f)
                             )
                             if (lkmModeParam == true && !Natives.isLkmBundled) {
                                 Spacer(Modifier.width(8.dp))
                                 Surface(
-                                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                                    color = chipContainer,
                                     shape = RoundedCornerShape(4.dp)
                                 ) {
                                     Text(
                                         text = stringResource(R.string.home_lkm_custom),
                                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                        color = onChip,
                                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
                                     )
                                 }
@@ -941,13 +1015,37 @@ private fun StatusCard(
                     Column(Modifier.padding(start = 20.dp)) {
                         Text(
                             text = stringResource(R.string.home_not_installed),
-                            style = MaterialTheme.typography.titleMedium
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = stringResource(R.string.home_click_to_install),
                             style = MaterialTheme.typography.bodyMedium
                         )
+                        Spacer(Modifier.height(12.dp))
+                        Surface(
+                            color = MaterialTheme.colorScheme.primary,
+                            shape = RoundedCornerShape(50)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.ArrowForward,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(R.string.install),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onPrimary
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -956,7 +1054,8 @@ private fun StatusCard(
                     Column(Modifier.padding(start = 20.dp)) {
                         Text(
                             text = stringResource(R.string.home_failure),
-                            style = MaterialTheme.typography.titleMedium
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
@@ -966,6 +1065,7 @@ private fun StatusCard(
                     }
                 }
             }
+        }
         }
     }
 }
@@ -1063,6 +1163,7 @@ private fun buildHomeInfoSnapshot(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun InfoCard(autoExpand: Boolean = false) {
     val context = LocalContext.current
@@ -1071,16 +1172,7 @@ private fun InfoCard(autoExpand: Boolean = false) {
     val isManager = remember { Natives.isManager }
     val ksuVersion = remember(isManager) { if (isManager) Natives.version else null }
 
-    // FujiSU shows every info row on the main screen by default (kernel, Android,
-    // ABI, SELinux, Seccomp); the chevron still lets users collapse to compact view.
-    var expanded by rememberSaveable { mutableStateOf(true) }
     val developerOptionsEnabled = remember(prefs) { prefs.getBoolean("enable_developer_options", false) }
-
-    LaunchedEffect(autoExpand) {
-        if (autoExpand) {
-            expanded = true
-        }
-    }
 
     val moduleViewModel: ModuleViewModel = viewModel()
     var homeInfo by remember { mutableStateOf(HomeInfoSnapshot()) }
@@ -1095,35 +1187,72 @@ private fun InfoCard(autoExpand: Boolean = false) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 24.dp)
+                .padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 20.dp)
         ) {
             @Composable
             fun InfoCardItem(label: String, content: String, icon: Any? = null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (icon != null) {
-                        when (icon) {
-                            is ImageVector -> Icon(
-                                imageVector = icon,
-                                contentDescription = null,
-                                modifier = Modifier.padding(end = 20.dp)
-                            )
-                            is Painter -> Icon(
-                                painter = icon,
-                                contentDescription = null,
-                                modifier = Modifier.padding(end = 20.dp)
-                            )
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            when (icon) {
+                                is ImageVector -> Icon(
+                                    imageVector = icon,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                                is Painter -> Icon(
+                                    painter = icon,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
                         }
+                        Spacer(Modifier.width(16.dp))
                     }
                     Column {
                         Text(
-                            text = label,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
+                            text = label.uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 1.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
                             text = content,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(top = 4.dp)
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
+                }
+            }
+
+            @Composable
+            fun InfoMiniTile(label: String, content: String, modifier: Modifier = Modifier) {
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = modifier
+                ) {
+                    Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                        Text(
+                            text = label.uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 1.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = content,
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.padding(top = 2.dp)
                         )
                     }
                 }
@@ -1133,21 +1262,12 @@ private fun InfoCard(autoExpand: Boolean = false) {
                 InfoCardItem(
                     label = stringResource(R.string.home_manager_version),
                     content = if (developerOptionsEnabled) {
-                        "${homeInfo.managerVersion.first} (${homeInfo.managerVersion.second}-${homeInfo.managerUAPIVersion}) | UID: ${homeInfo.managerAppId}"
+                        "${homeInfo.managerVersion.first}-${homeInfo.managerVersion.second}-${homeInfo.managerUAPIVersion} | UID: ${homeInfo.managerAppId}"
                     } else {
-                        "${homeInfo.managerVersion.first} (${homeInfo.managerVersion.second}-${homeInfo.managerUAPIVersion})"
+                        "${homeInfo.managerVersion.first}-${homeInfo.managerVersion.second}-${homeInfo.managerUAPIVersion}"
                     },
                     icon = Icons.Filled.AutoAwesomeMotion,
                 )
-
-                if (ksuVersion != null) {
-                    Spacer(Modifier.height(16.dp))
-                    InfoCardItem(
-                        label = stringResource(R.string.hook_mode),
-                        content = homeInfo.hookMode ?: stringResource(R.string.unavailable),
-                        icon = Icons.Filled.Phishing,
-                    )
-                }
 
                 if (ksuVersion != null) {
                     // Metamodule row only appears once a metamodule has actually been
@@ -1189,67 +1309,48 @@ private fun InfoCard(autoExpand: Boolean = false) {
                     }
                 }
 
-                AnimatedVisibility(visible = expanded) {
-                    Column {
-                        Spacer(Modifier.height(16.dp))
-                        InfoCardItem(
-                            label = stringResource(R.string.home_kernel),
-                            content = "${homeInfo.unameRelease} (${homeInfo.unameMachine})",
-                            icon = painterResource(R.drawable.ic_linux),
-                        )
-
-                        Spacer(Modifier.height(16.dp))
-                        InfoCardItem(
-                            label = stringResource(R.string.home_android),
-                            content = "${Build.VERSION.RELEASE} (${Build.VERSION.SDK_INT})",
-                            icon = Icons.Filled.Android,
-                        )
-
-                        Spacer(Modifier.height(16.dp))
-                        InfoCardItem(
-                            label = stringResource(R.string.home_abi),
-                            content = Build.SUPPORTED_ABIS.joinToString(", "),
-                            icon = Icons.Filled.Memory,
-                        )
-
-                        Spacer(Modifier.height(16.dp))
-                        InfoCardItem(
-                            label = stringResource(R.string.home_selinux_status),
-                            content = stringResource(homeInfo.selinuxStatusRes),
-                            icon = Icons.Filled.Security,
-                        )
-
-                        Spacer(Modifier.height(16.dp))
-                        InfoCardItem(
-                            label = stringResource(R.string.home_seccomp_status),
-                            content = homeInfo.seccompStatus,
-                            icon = Icons.Filled.LocalPolice
-                        )
-                    }
-                }
+                Spacer(Modifier.height(16.dp))
+                InfoCardItem(
+                    label = stringResource(R.string.home_kernel),
+                    content = "${homeInfo.unameRelease} (${homeInfo.unameMachine})",
+                    icon = painterResource(R.drawable.ic_linux),
+                )
 
                 Spacer(Modifier.height(16.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    val rotationAngle by animateFloatAsState(
-                        targetValue = if (expanded) 180f else 0f,
-                        animationSpec = tween(durationMillis = 300)
-                    )
+                InfoCardItem(
+                    label = stringResource(R.string.home_android),
+                    content = "${Build.VERSION.RELEASE} (${Build.VERSION.SDK_INT})",
+                    icon = Icons.Filled.Android,
+                )
 
-                    IconButton(
-                        onClick = { expanded = !expanded },
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.KeyboardArrowDown,
-                            contentDescription = if (expanded) null else null,
-                            modifier = Modifier.graphicsLayer {
-                                rotationZ = rotationAngle
-                            }
+                Spacer(Modifier.height(16.dp))
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    if (ksuVersion != null) {
+                        InfoMiniTile(
+                            label = stringResource(R.string.hook_mode),
+                            content = homeInfo.hookMode ?: stringResource(R.string.unavailable),
+                            modifier = Modifier.weight(1f)
                         )
                     }
+                    InfoMiniTile(
+                        label = stringResource(R.string.home_selinux_status),
+                        content = stringResource(homeInfo.selinuxStatusRes),
+                        modifier = Modifier.weight(1f)
+                    )
+                    InfoMiniTile(
+                        label = stringResource(R.string.home_seccomp_status),
+                        content = homeInfo.seccompStatus,
+                        modifier = Modifier.weight(1f)
+                    )
+                    InfoMiniTile(
+                        label = stringResource(R.string.home_abi),
+                        content = Build.SUPPORTED_ABIS.joinToString(", "),
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
         }
@@ -1492,7 +1593,7 @@ fun handleDynamicShortcuts(context: Context, moduleConfigs: List <Pair<ModuleVie
             .setIntent(
                 Intent(context, WebUIActivity::class.java).apply {
                     action = Intent.ACTION_VIEW
-                    data = "kernelsu://webui/${module.id}".toUri()
+                    data = "fujisu://webui/${module.id}".toUri()
                     putExtra("id", module.id)
                     putExtra("name", module.name)
                 }

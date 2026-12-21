@@ -74,7 +74,7 @@ import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import com.ramcosta.composedestinations.navigation.EmptyDestinationsNavigator
 import com.fujisu.manager.Natives
 import com.fujisu.manager.R
-import com.fujisu.manager.ksuApp
+import com.fujisu.manager.fujiApp
 import com.fujisu.manager.ui.component.ConfirmResult
 import com.fujisu.manager.ui.component.SearchAppBar
 import com.fujisu.manager.ui.component.rememberConfirmDialog
@@ -494,7 +494,7 @@ fun ModuleScreen(navigator: DestinationsNavigator) {
                             webUILauncher.launch(
                                 Intent(context, WebUIActivity::class.java).apply {
                                     putExtra("is_internal_transition", true)
-                                    setData("kernelsu://webui/$id".toUri())
+                                    setData("fujisu://webui/$id".toUri())
                                     putExtra("id", id)
                                     putExtra("name", name)
                                 }
@@ -564,7 +564,7 @@ private fun ModuleList(
         val changelogResult = loadingDialog.withLoading {
             withContext(Dispatchers.IO) {
                 runCatching {
-                    ksuApp.okhttpClient.newCall(
+                    fujiApp.okhttpClient.newCall(
                         okhttp3.Request.Builder().url(changelogUrl).build()
                     ).execute().body!!.string()
                 }

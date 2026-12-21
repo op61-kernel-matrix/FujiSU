@@ -1,0 +1,35 @@
+{
+  "id": "adb_shell",
+  "name": "ADB shell",
+  "description": "Grant root to processes running as the ADB shell (uid 2000).",
+  "author": "FujiSU",
+  "uid": 2000,
+  "gid": 2000,
+  "groups": [
+    "ROOT",
+    "ADB",
+    "MOUNT",
+    "NET_BT_ADMIN",
+    "NET_BT",
+    "INET"
+  ],
+  "capabilities": [
+    "CAP_DAC_OVERRIDE",
+    "CAP_KILL",
+    "CAP_SETUID",
+    "CAP_SETGID",
+    "CAP_SYS_PTRACE",
+    "CAP_SYS_ADMIN",
+    "CAP_NET_ADMIN",
+    "CAP_NET_RAW",
+    "CAP_MKNOD"
+  ],
+  "context": "u:r:su:s0",
+  "namespace": "INHERITED",
+  "flags": [
+    "NO_NEW_PRIVS"
+  ],
+  "rules": [
+    "allow all all * *"
+  ]
+}

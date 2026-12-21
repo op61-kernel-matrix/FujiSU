@@ -146,10 +146,10 @@ pub fn unload() -> Result<()> {
     info!("unload: closing all ksu fds...");
     close_ksu_fds();
 
-    // 4. delete_module("kernelsu")
-    info!("unload: removing kernelsu module...");
-    if let Err(e) = rustix::system::delete_module(c"kernelsu", 0) {
-        warn!("unload: delete_module kernelsu failed: {e}");
+    // 4. delete_module("fujisu")
+    info!("unload: removing fujisu module...");
+    if let Err(e) = rustix::system::delete_module(c"fujisu", 0) {
+        warn!("unload: delete_module fujisu failed: {e}");
     }
 
     // 5. start (Android init start command - restarts all services)

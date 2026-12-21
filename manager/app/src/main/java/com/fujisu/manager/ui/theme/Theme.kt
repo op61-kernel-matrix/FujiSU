@@ -24,6 +24,158 @@ private val LightColorScheme = lightColorScheme(
     tertiary = SECONDARY_LIGHT
 )
 
+// Concept A named themes
+const val THEME_SYSTEM = "system"
+const val THEME_FUJI_DAWN = "fuji_dawn"
+const val THEME_CRIMSON_SUN = "crimson_sun"
+const val THEME_MATCHA_FOREST = "matcha_forest"
+const val THEME_AMOLED = "amoled"
+
+val themeEntries = listOf(
+    THEME_SYSTEM to com.fujisu.manager.R.string.system_default,
+    THEME_FUJI_DAWN to com.fujisu.manager.R.string.theme_fuji_dawn,
+    THEME_CRIMSON_SUN to com.fujisu.manager.R.string.theme_crimson_sun,
+    THEME_MATCHA_FOREST to com.fujisu.manager.R.string.theme_matcha_forest,
+    THEME_AMOLED to com.fujisu.manager.R.string.theme_amoled,
+)
+
+private val FujiDawnLightScheme = lightColorScheme(
+    primary = FujiDawnPrimary,
+    onPrimary = FujiDawnOnPrimary,
+    primaryContainer = FujiDawnPrimaryContainer,
+    onPrimaryContainer = FujiDawnOnPrimaryContainer,
+    secondary = FujiDawnSecondary,
+    onSecondary = FujiDawnOnSecondary,
+    secondaryContainer = FujiDawnSecondaryContainer,
+    onSecondaryContainer = FujiDawnOnSecondaryContainer,
+    tertiary = FujiDawnTertiary,
+    onTertiary = FujiDawnOnTertiary,
+    background = FujiDawnBackground,
+    onBackground = FujiDawnOnBackground,
+    surface = FujiDawnSurface,
+    onSurface = FujiDawnOnSurface,
+    surfaceVariant = FujiDawnSurfaceVariant,
+    onSurfaceVariant = FujiDawnOnSurfaceVariant,
+    outline = FujiDawnOutline,
+    error = FujiDawnError,
+)
+
+private val FujiDawnDarkScheme = darkColorScheme(
+    primary = FujiDawnPrimaryDark,
+    onPrimary = FujiDawnOnPrimaryDark,
+    primaryContainer = FujiDawnPrimaryContainerDark,
+    onPrimaryContainer = FujiDawnOnPrimaryContainerDark,
+    secondary = FujiDawnSecondaryDark,
+    onSecondary = FujiDawnOnSecondaryDark,
+    secondaryContainer = FujiDawnSecondaryContainerDark,
+    onSecondaryContainer = FujiDawnOnSecondaryContainerDark,
+    tertiary = FujiDawnTertiaryDark,
+    onTertiary = FujiDawnOnTertiaryDark,
+    background = FujiDawnBackgroundDark,
+    onBackground = FujiDawnOnBackgroundDark,
+    surface = FujiDawnSurfaceDark,
+    onSurface = FujiDawnOnSurfaceDark,
+    surfaceVariant = FujiDawnSurfaceVariantDark,
+    onSurfaceVariant = FujiDawnOnSurfaceVariantDark,
+    outline = FujiDawnOutlineDark,
+    error = FujiDawnErrorDark,
+)
+
+private val CrimsonSunLightScheme = lightColorScheme(
+    primary = CrimsonPrimary,
+    onPrimary = CrimsonOnPrimary,
+    primaryContainer = CrimsonPrimaryContainer,
+    onPrimaryContainer = CrimsonOnPrimaryContainer,
+    secondary = CrimsonSecondary,
+    onSecondary = CrimsonOnSecondary,
+    secondaryContainer = CrimsonSecondaryContainer,
+    onSecondaryContainer = CrimsonOnSecondaryContainer,
+    tertiary = CrimsonTertiary,
+    background = CrimsonBackground,
+    onBackground = CrimsonOnBackground,
+    surface = CrimsonSurface,
+    onSurface = CrimsonOnSurface,
+    surfaceVariant = CrimsonSurfaceVariant,
+    onSurfaceVariant = CrimsonOnSurfaceVariant,
+    outline = CrimsonOutline,
+    error = CrimsonError,
+)
+
+private val CrimsonSunDarkScheme = darkColorScheme(
+    primary = CrimsonPrimaryDark,
+    onPrimary = CrimsonOnPrimaryDark,
+    primaryContainer = CrimsonPrimaryContainerDark,
+    onPrimaryContainer = CrimsonOnPrimaryContainerDark,
+    secondary = CrimsonSecondaryDark,
+    onSecondary = CrimsonOnSecondaryDark,
+    secondaryContainer = CrimsonSecondaryContainerDark,
+    onSecondaryContainer = CrimsonOnSecondaryContainerDark,
+    tertiary = CrimsonTertiaryDark,
+    background = CrimsonBackgroundDark,
+    onBackground = CrimsonOnBackgroundDark,
+    surface = CrimsonSurfaceDark,
+    onSurface = CrimsonOnSurfaceDark,
+    surfaceVariant = CrimsonSurfaceVariantDark,
+    onSurfaceVariant = CrimsonOnSurfaceVariantDark,
+    outline = CrimsonOutlineDark,
+    error = CrimsonErrorDark,
+)
+
+private val MatchaForestLightScheme = lightColorScheme(
+    primary = MatchaPrimary,
+    onPrimary = MatchaOnPrimary,
+    primaryContainer = MatchaPrimaryContainer,
+    onPrimaryContainer = MatchaOnPrimaryContainer,
+    secondary = MatchaSecondary,
+    onSecondary = MatchaOnSecondary,
+    secondaryContainer = MatchaSecondaryContainer,
+    onSecondaryContainer = MatchaOnSecondaryContainer,
+    tertiary = MatchaTertiary,
+    background = MatchaBackground,
+    onBackground = MatchaOnBackground,
+    surface = MatchaSurface,
+    onSurface = MatchaOnSurface,
+    surfaceVariant = MatchaSurfaceVariant,
+    onSurfaceVariant = MatchaOnSurfaceVariant,
+    outline = MatchaOutline,
+    error = MatchaError,
+)
+
+private val MatchaForestDarkScheme = darkColorScheme(
+    primary = MatchaPrimaryDark,
+    onPrimary = MatchaOnPrimaryDark,
+    primaryContainer = MatchaPrimaryContainerDark,
+    onPrimaryContainer = MatchaOnPrimaryContainerDark,
+    secondary = MatchaSecondaryDark,
+    onSecondary = MatchaOnSecondaryDark,
+    secondaryContainer = MatchaSecondaryContainerDark,
+    onSecondaryContainer = MatchaOnSecondaryContainerDark,
+    tertiary = MatchaTertiaryDark,
+    background = MatchaBackgroundDark,
+    onBackground = MatchaOnBackgroundDark,
+    surface = MatchaSurfaceDark,
+    onSurface = MatchaOnSurfaceDark,
+    surfaceVariant = MatchaSurfaceVariantDark,
+    onSurfaceVariant = MatchaOnSurfaceVariantDark,
+    outline = MatchaOutlineDark,
+    error = MatchaErrorDark,
+)
+
+private fun ColorScheme.toAmoled(): ColorScheme {
+    val black = AMOLED_BLACK
+    val surfaceBlend = DARK_GREY.blend(AMOLED_BLACK, 0.85f)
+    return copy(
+        background = black,
+        surface = black,
+        surfaceVariant = surfaceBlend,
+        surfaceContainer = surfaceBlend,
+        surfaceContainerLow = surfaceBlend,
+        surfaceContainerLowest = black,
+        surfaceContainerHigh = surfaceBlend,
+        surfaceContainerHighest = surfaceBlend,
+    )
+}
+
 fun Color.blend(other: Color, ratio: Float): Color {
     val inverse = 1f - ratio
     return Color(
@@ -40,41 +192,27 @@ fun FujiSUTheme(
     // Dynamic color is available on Android 12+
     dynamicColor: Boolean = true,
     amoledMode: Boolean = false,
+    appTheme: String = THEME_SYSTEM,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        amoledMode && darkTheme && dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            val dynamicScheme = dynamicDarkColorScheme(context)
-            dynamicScheme.copy(
-                background = AMOLED_BLACK,
-                surface = AMOLED_BLACK,
-                surfaceVariant = dynamicScheme.surfaceVariant.blend(AMOLED_BLACK, 0.6f),
-                surfaceContainer = dynamicScheme.surfaceContainer.blend(AMOLED_BLACK, 0.6f),
-                surfaceContainerLow = dynamicScheme.surfaceContainerLow.blend(AMOLED_BLACK, 0.6f),
-                surfaceContainerLowest = dynamicScheme.surfaceContainerLowest.blend(AMOLED_BLACK, 0.6f),
-                surfaceContainerHigh = dynamicScheme.surfaceContainerHigh.blend(AMOLED_BLACK, 0.6f),
-                surfaceContainerHighest = dynamicScheme.surfaceContainerHighest.blend(AMOLED_BLACK, 0.6f)
-            )
+    val colorScheme = when (appTheme) {
+        THEME_FUJI_DAWN -> if (darkTheme) FujiDawnDarkScheme else FujiDawnLightScheme
+        THEME_CRIMSON_SUN -> if (darkTheme) CrimsonSunDarkScheme else CrimsonSunLightScheme
+        THEME_MATCHA_FOREST -> if (darkTheme) MatchaForestDarkScheme else MatchaForestLightScheme
+        THEME_AMOLED -> (if (darkTheme) FujiDawnDarkScheme else FujiDawnLightScheme).toAmoled()
+        else -> when {
+            amoledMode && darkTheme && dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+                val context = LocalContext.current
+                dynamicDarkColorScheme(context).toAmoled()
+            }
+            dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+                val context = LocalContext.current
+                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            }
+            amoledMode && darkTheme -> DarkColorScheme.toAmoled()
+            darkTheme -> DarkColorScheme
+            else -> LightColorScheme
         }
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        amoledMode && darkTheme -> {
-            DarkColorScheme.copy(
-                background = AMOLED_BLACK,
-                surface = AMOLED_BLACK,
-                surfaceVariant = DARK_GREY.blend(AMOLED_BLACK, 0.8f),
-                surfaceContainer = DARK_GREY.blend(AMOLED_BLACK, 0.8f),
-                surfaceContainerLow = DARK_GREY.blend(AMOLED_BLACK, 0.8f),
-                surfaceContainerLowest = DARK_GREY.blend(AMOLED_BLACK, 0.8f),
-                surfaceContainerHigh = DARK_GREY.blend(AMOLED_BLACK, 0.8f),
-                surfaceContainerHighest = DARK_GREY.blend(AMOLED_BLACK, 0.8f),
-            )
-        }
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
     }
 
     SystemBarStyle(

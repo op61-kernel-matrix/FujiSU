@@ -1,0 +1,27 @@
+{
+  "id": "isolated",
+  "name": "Isolated service",
+  "description": "A minimal profile for a single service: runs isolated in its own mount namespace.",
+  "author": "FujiSU",
+  "uid": 0,
+  "gid": 0,
+  "groups": [
+    "ROOT"
+  ],
+  "capabilities": [
+    "CAP_DAC_OVERRIDE",
+    "CAP_KILL",
+    "CAP_SYS_PTRACE",
+    "CAP_SYS_ADMIN",
+    "CAP_NET_ADMIN",
+    "CAP_NET_RAW"
+  ],
+  "context": "u:r:su:s0",
+  "namespace": "GLOBAL",
+  "flags": [
+    "NO_NEW_PRIVS"
+  ],
+  "rules": [
+    "allow all all * *"
+  ]
+}

@@ -156,7 +156,7 @@ fn ksuctl_raw<T>(request: u32, arg: *mut T) -> std::io::Result<i32> {
 
     let fd = *DRIVER_FD.get_or_init(|| init_driver_fd().unwrap_or(-1));
     if fd < 0 {
-        return Err(io::Error::other("could not retrieve kernelsu driver fd"));
+        return Err(io::Error::other("could not retrieve fujisu driver fd"));
     }
     let ret = unsafe { libc::ioctl(fd as libc::c_int, request as i32, arg) };
     if ret < 0 {

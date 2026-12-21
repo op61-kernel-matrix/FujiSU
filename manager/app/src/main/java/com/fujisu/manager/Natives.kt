@@ -29,7 +29,7 @@ object Natives {
     const val ROOT_GID = 0
 
     init {
-        System.loadLibrary("kernelsu")
+        System.loadLibrary("fujisu")
     }
 
     val version: Int

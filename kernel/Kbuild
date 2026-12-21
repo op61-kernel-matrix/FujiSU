@@ -1,64 +1,64 @@
-kernelsu-objs := core/init.o
+fujisu-objs := core/init.o
 
-kernelsu-objs += feature/kernel_umount.o
-kernelsu-objs += feature/module_blacklist.o
-kernelsu-objs += feature/sulog.o
-kernelsu-objs += feature/sucompat.o
+fujisu-objs += feature/kernel_umount.o
+fujisu-objs += feature/module_blacklist.o
+fujisu-objs += feature/sulog.o
+fujisu-objs += feature/sucompat.o
 
-kernelsu-objs += hook/lsm_hook.o
-kernelsu-objs += hook/setuid_hook.o
-kernelsu-objs += hook/syscall_event_bridge.o
-kernelsu-objs += hook/syscall_hook_manager.o
-kernelsu-objs += hook/tp_marker.o
+fujisu-objs += hook/lsm_hook.o
+fujisu-objs += hook/setuid_hook.o
+fujisu-objs += hook/syscall_event_bridge.o
+fujisu-objs += hook/syscall_hook_manager.o
+fujisu-objs += hook/tp_marker.o
 ifeq ($(CONFIG_ARM64),y)
-kernelsu-objs += hook/arm64/patch_memory.o
-kernelsu-objs += hook/arm64/syscall_hook.o
+fujisu-objs += hook/arm64/patch_memory.o
+fujisu-objs += hook/arm64/syscall_hook.o
 else ifeq ($(CONFIG_X86_64),y)
-kernelsu-objs += hook/x86_64/patch_memory.o
-kernelsu-objs += hook/x86_64/syscall_hook.o
+fujisu-objs += hook/x86_64/patch_memory.o
+fujisu-objs += hook/x86_64/syscall_hook.o
 else ifeq ($(CONFIG_RISCV),y)
-kernelsu-objs += hook/riscv64/patch_memory.o
-kernelsu-objs += hook/riscv64/syscall_hook.o
+fujisu-objs += hook/riscv64/patch_memory.o
+fujisu-objs += hook/riscv64/syscall_hook.o
 endif
-kernelsu-objs += extras.o
+fujisu-objs += extras.o
 
-kernelsu-objs += infra/file_wrapper.o
-kernelsu-objs += infra/event_queue.o
-kernelsu-objs += infra/seccomp_cache.o
-kernelsu-objs += infra/su_mount_ns.o
-kernelsu-objs += infra/symbol_resolver.o
+fujisu-objs += infra/file_wrapper.o
+fujisu-objs += infra/event_queue.o
+fujisu-objs += infra/seccomp_cache.o
+fujisu-objs += infra/su_mount_ns.o
+fujisu-objs += infra/symbol_resolver.o
 
 ifneq ($(CONFIG_KSU_DISABLE_MANAGER),y)
-kernelsu-objs += manager/apk_sign.o
-kernelsu-objs += manager/pkg_observer.o
-kernelsu-objs += manager/throne_tracker.o
+fujisu-objs += manager/apk_sign.o
+fujisu-objs += manager/pkg_observer.o
+fujisu-objs += manager/throne_tracker.o
 endif
 
-kernelsu-objs += policy/allowlist.o
-kernelsu-objs += policy/app_profile.o
-kernelsu-objs += policy/feature.o
-kernelsu-objs += policy/uid_policy.o
+fujisu-objs += policy/allowlist.o
+fujisu-objs += policy/app_profile.o
+fujisu-objs += policy/feature.o
+fujisu-objs += policy/uid_policy.o
 
-kernelsu-objs += runtime/boot_event.o
-kernelsu-objs += runtime/ksud_integration.o
+fujisu-objs += runtime/boot_event.o
+fujisu-objs += runtime/ksud_integration.o
 
-kernelsu-objs += infra/btf_parser.o
-kernelsu-objs += selinux/inode.o
-kernelsu-objs += selinux/selinux.o
-kernelsu-objs += selinux/rules.o
-kernelsu-objs += selinux/sepolicy.o
+fujisu-objs += infra/btf_parser.o
+fujisu-objs += selinux/inode.o
+fujisu-objs += selinux/selinux.o
+fujisu-objs += selinux/rules.o
+fujisu-objs += selinux/sepolicy.o
 
-kernelsu-objs += sulog/event.o
-kernelsu-objs += sulog/fd.o
+fujisu-objs += sulog/event.o
+fujisu-objs += sulog/fd.o
 
-kernelsu-objs += supercall/dispatch.o
-kernelsu-objs += supercall/perm.o
-kernelsu-objs += supercall/supercall.o
+fujisu-objs += supercall/dispatch.o
+fujisu-objs += supercall/perm.o
+fujisu-objs += supercall/supercall.o
 
-kernelsu-objs += feature/adb_root.o
+fujisu-objs += feature/adb_root.o
 
-kernelsu-objs += feature/selinux_hide.o
-kernelsu-objs += feature/shell_su_adb_only.o
+fujisu-objs += feature/selinux_hide.o
+fujisu-objs += feature/shell_su_adb_only.o
 
 ifdef KBUILD_EXTMOD
 ifeq ($(CONFIG_KSU_DISABLE_MANAGER),y)
@@ -98,8 +98,8 @@ ccflags-y += -I$(KSU_KERNEL_DIR) -I$(KSU_KERNEL_DIR)/include
 # (CONFIG_HEADERS_INSTALL, enabled by gki_defconfig).
 KSU_UAPI_INC := $(objtree)/usr/include
 ifneq ($(wildcard $(KSU_UAPI_INC)/linux/unistd.h),)
-kernelsu-objs += preinit/preinit.o
-kernelsu-objs += preinit/blob.o
+fujisu-objs += preinit/preinit.o
+fujisu-objs += preinit/blob.o
 
 KSU_RUNNER_CFLAGS := $(CLANG_FLAGS) -std=gnu11 -Os -Wall \
 	-nostdinc -isystem $(shell $(CC) -print-file-name=include) \
@@ -137,7 +137,7 @@ $(warning -- FujiSU: $(KSU_UAPI_INC) not found, preinit disabled)
 ccflags-y += -DKSU_NO_PREINIT
 endif
 
-obj-$(CONFIG_KSU) += kernelsu.o
+obj-$(CONFIG_KSU) += fujisu.o
 
 LPATH := /usr/bin/env PATH="$$PATH":/usr/bin:/usr/local/bin
 MDIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))

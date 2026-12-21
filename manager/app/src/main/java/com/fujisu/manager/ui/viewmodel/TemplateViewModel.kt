@@ -9,7 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import com.fujisu.manager.Natives
 import com.fujisu.manager.R
-import com.fujisu.manager.ksuApp
+import com.fujisu.manager.fujiApp
 import com.fujisu.manager.profile.Capabilities
 import com.fujisu.manager.profile.Groups
 import com.fujisu.manager.ui.util.getAppProfileTemplate
@@ -29,8 +29,8 @@ import java.util.*
  * @author weishu
  * @date 2023/10/20.
  */
-const val TEMPLATE_INDEX_URL = "https://kernelsu.org/templates/index.json"
-const val TEMPLATE_URL = "https://kernelsu.org/templates/%s"
+const val TEMPLATE_INDEX_URL = "https://raw.githubusercontent.com/nostasukisumanager/FujiSU/dev/templates/index.json"
+const val TEMPLATE_URL = "https://raw.githubusercontent.com/nostasukisumanager/FujiSU/dev/templates/%s"
 
 const val TAG = "TemplateViewModel"
 
@@ -141,7 +141,7 @@ class TemplateViewModel : ViewModel() {
 
 private fun fetchRemoteTemplates() {
     runCatching {
-        ksuApp.okhttpClient.newCall(
+        fujiApp.okhttpClient.newCall(
             Request.Builder().url(TEMPLATE_INDEX_URL).build()
         ).execute().use { response ->
             if (!response.isSuccessful) {
@@ -152,7 +152,7 @@ private fun fetchRemoteTemplates() {
             0.until(remoteTemplateIds.length()).forEach { i ->
                 val id = remoteTemplateIds.getString(i)
                 Log.i(TAG, "fetch template: $id")
-                val templateJson = ksuApp.okhttpClient.newCall(
+                val templateJson = fujiApp.okhttpClient.newCall(
                     Request.Builder().url(TEMPLATE_URL.format(id)).build()
                 ).runCatching {
                     execute().use { response ->
@@ -327,8 +327,8 @@ fun TemplateViewModel.TemplateInfo.toJSON(): JSONObject {
 fun generateTemplates() {
     val templateJson = JSONObject()
     templateJson.put("id", "com.example")
-    templateJson.put("name", ksuApp.getString(R.string.template_example_title))
-    templateJson.put("description", ksuApp.getString(R.string.template_example_description))
+    templateJson.put("name", fujiApp.getString(R.string.template_example_title))
+    templateJson.put("description", fujiApp.getString(R.string.template_example_description))
     templateJson.put("local", true)
     templateJson.put("namespace", Natives.Profile.Namespace.INHERITED.name)
     templateJson.put("uid", 0)

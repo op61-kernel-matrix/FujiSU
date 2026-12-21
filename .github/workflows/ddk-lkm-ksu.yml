@@ -72,8 +72,8 @@ jobs:
         mkdir -p $OUT_DIR
 
         # Copy with KMI-specific naming
-        OUTPUT_NAME="${{ inputs.kmi }}_kernelsu.ko"
-        cp kernelsu.ko "$OUT_DIR/$OUTPUT_NAME"
+        OUTPUT_NAME="${{ inputs.kmi }}_fujisu.ko"
+        cp fujisu.ko "$OUT_DIR/$OUTPUT_NAME"
         
         echo "Copied to: $OUT_DIR/$OUTPUT_NAME"
         ls -la "$OUT_DIR/$OUTPUT_NAME"
@@ -85,7 +85,7 @@ jobs:
       uses: actions/upload-artifact@v7
       with:
         name: aarch64-${{ inputs.kmi }}-ksu-lkm
-        path: /github/workspace/out/aarch64/${{ inputs.kmi }}_kernelsu.ko
+        path: /github/workspace/out/aarch64/${{ inputs.kmi }}_fujisu.ko
 
     - name: Build kernelsu.ko for x64
       env:
@@ -156,8 +156,8 @@ jobs:
         mkdir -p $OUT_DIR
 
         # Copy with KMI-specific naming
-        OUTPUT_NAME="${{ inputs.kmi }}_kernelsu.ko"
-        cp kernelsu.ko "$OUT_DIR/$OUTPUT_NAME"
+        OUTPUT_NAME="${{ inputs.kmi }}_fujisu.ko"
+        cp fujisu.ko "$OUT_DIR/$OUTPUT_NAME"
         
         echo "Copied to: $OUT_DIR/$OUTPUT_NAME"
         ls -la "$OUT_DIR/$OUTPUT_NAME"
@@ -169,4 +169,4 @@ jobs:
       uses: actions/upload-artifact@v7
       with:
         name: x86_64-${{ inputs.kmi }}-ksu-lkm
-        path: /github/workspace/out/x86_64/${{ inputs.kmi }}_kernelsu.ko
+        path: /github/workspace/out/x86_64/${{ inputs.kmi }}_fujisu.ko

@@ -1,5 +1,5 @@
 [package]
-name = "ksud"
+name = "fujisud"
 version = "0.1.0"
 edition = "2024"
 
@@ -57,7 +57,7 @@ is_executable = "1"
 nom = "8"
 derive-new = "0.7"
 getopts = "0.2"
-ksuinit = { path = "../ksuinit" }
+fujiinit = { path = "../fujiinit" }
 prop-rs-android = { git = "https://github.com/KernelSU2/ksu_props", rev = "f5c0e7385634e417092aee53611d9447033045de" }
 
 [profile.release]
