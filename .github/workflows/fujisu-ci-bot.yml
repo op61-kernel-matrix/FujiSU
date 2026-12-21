@@ -1,0 +1,100 @@
+name: FujiSU CI Bot
+
+# Watches KernelSU-Next upstream. Every new upstream CI commit triggers a
+# matching FujiSU CI build, and the resulting (normal + spoofed) APKs are
+# posted to the FujiSU Telegram channel by FujiSU Bot — same card layout as
+# the KSUN CI channel: title + #ci code + copyable commit block.
+
+on:
+  schedule:
+    # every 30 minutes
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  watch-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check upstream KernelSU-Next HEAD
+        id: upstream
+        run: |
+          UPSTREAM_SHA=$(curl -fsSL https://api.github.com/repos/rifsxd/KernelSU-Next/commits/main | jq -r .sha)
+          echo "sha=$UPSTREAM_SHA" >> $GITHUB_OUTPUT
+          LAST=$(cat upstream.state 2>/dev/null || echo "")
+          echo "last=$LAST" >> $GITHUB_OUTPUT
+          if [ "$UPSTREAM_SHA" == "$LAST" ]; then
+            echo "changed=false" >> $GITHUB_OUTPUT
+          else
+            echo "changed=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: No upstream change
+        if: steps.upstream.outputs.changed == 'false'
+        run: echo "Upstream unchanged — nothing to do."
+
+      - name: Record new upstream state
+        if: steps.upstream.outputs.changed == 'true'
+        run: |
+          echo "${{ steps.upstream.outputs.sha }}" > upstream.state
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add upstream.state
+          git commit -m "bot: upstream KernelSU-Next moved to ${{ steps.upstream.outputs.sha }}"
+          git push
+
+      - name: Dispatch FujiSU CI build
+        if: steps.upstream.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow run build-manager.yml --ref dev
+
+      - name: Wait for the CI build
+        if: steps.upstream.outputs.changed == 'true'
+        id: build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          sleep 30
+          RUN_ID=$(gh run list --workflow build-manager.yml --branch dev --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "Waiting on run $RUN_ID"
+          gh run watch "$RUN_ID" --exit-status
+          echo "run_id=$RUN_ID" >> $GITHUB_OUTPUT
+
+      - name: Download CI artifacts
+        if: steps.upstream.outputs.changed == 'true'
+        uses: actions/download-artifact@v7
+        with:
+          pattern: manager*
+          path: artifacts
+          merge-multiple: false
+
+      - name: Post to Telegram
+        if: steps.upstream.outputs.changed == 'true'
+        env:
+          API_ID: ${{ secrets.API_ID }}
+          API_HASH: ${{ secrets.API_HASH }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          MESSAGE_THREAD_ID: ${{ secrets.MESSAGE_THREAD_ID }}
+          COMMIT_MESSAGE: FujiSU CI synced with KernelSU-Next upstream
+          COMMIT_URL: https://github.com/rifsxd/KernelSU-Next/commit/${{ steps.upstream.outputs.sha }}
+        run: |
+          export VERSION=$((30000 + $(git rev-list --count f4c4e914..HEAD) + 1))
+          pip3 install telethon
+          for APK in artifacts/manager/*.apk; do
+            TITLE="FujiSU CI Build" COMMIT_MESSAGE="$COMMIT_MESSAGE" \
+              python3 scripts/fujisubot.py "$APK"
+          done
+          for APK in artifacts/manager-spoofed/*.apk; do
+            TITLE="FujiSU CI Build (Spoofed)" COMMIT_MESSAGE="$COMMIT_MESSAGE" \
+              python3 scripts/fujisubot.py "$APK"
+          done

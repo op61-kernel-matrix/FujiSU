@@ -267,22 +267,29 @@ class MainActivity : FragmentActivity() {
         setContent { Box(modifier = Modifier.fillMaxSize()) {
             FujiSUTheme(amoledMode = amoledModeState.value, appTheme = appThemeState.value) {
                 var showSplash by remember { mutableStateOf(enableStartupAnimation) }
-                var splashRotationTarget by remember { mutableStateOf(0f) }
-                val splashRotation by animateFloatAsState(
-                    targetValue = splashRotationTarget,
+                // FujiSU dawn: the logo rises over the horizon — small to full
+                // size — then the home screen fades in. ~1.8s total.
+                var splashScaleTarget by remember { mutableStateOf(0.2f) }
+                val splashScale by animateFloatAsState(
+                    targetValue = splashScaleTarget,
                     animationSpec = tween(
-                        durationMillis = 1400,
+                        durationMillis = 1300,
                         easing = FastOutSlowInEasing
                     ),
                     finishedListener = {
                         showSplash = false
                     },
-                    label = "splashRotation"
+                    label = "splashScale"
+                )
+                val splashAlpha by animateFloatAsState(
+                    targetValue = if (splashScaleTarget > 0.2f) 1f else 0f,
+                    animationSpec = tween(durationMillis = 500),
+                    label = "splashAlpha"
                 )
 
                 LaunchedEffect(appLockState.value) {
                     if (!appLockState.value && showSplash) {
-                        splashRotationTarget += 360f * 6
+                        splashScaleTarget = 1f
                     }
                 }
 
@@ -303,12 +310,16 @@ class MainActivity : FragmentActivity() {
                                 verticalArrangement = Arrangement.Center
                             ) {
                                 Icon(
-                                    painter = painterResource(R.drawable.ic_ksu_next),
+                                    painter = painterResource(R.drawable.ic_fujisu_logo),
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier
-                                        .size(120.dp)
-                                        .graphicsLayer { rotationZ = splashRotation }
+                                        .size(140.dp)
+                                        .graphicsLayer {
+                                            scaleX = splashScale
+                                            scaleY = splashScale
+                                            alpha = splashAlpha
+                                        }
                                 )
                             }
                         }

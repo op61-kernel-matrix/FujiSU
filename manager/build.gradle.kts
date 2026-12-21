@@ -34,12 +34,15 @@ val androidBuildToolsVersion = "36.1.0"
 val androidCompileNdkVersion by extra(libs.versions.ndk.get())
 val androidSourceCompatibility = JavaVersion.VERSION_21
 val androidTargetCompatibility = JavaVersion.VERSION_21
-val managerVersionCode by extra(getVersionCode())
-val managerVersionName by extra(getVersionName())
-
 fun runGit(vararg args: String): String? {
     return try {
-        val process = Runtime.getRuntime().exec(arrayOf("git") + args)
+        // Sanitize the environment: inherited GIT_CONFIG_* pairs from the
+        // launching shell can be half-set (COUNT without VALUE) and make git
+        // exit 128 — strip them so version resolution never silently falls back.
+        val pb = ProcessBuilder(listOf("git") + args)
+        val env = pb.environment()
+        env.keys.filter { it.startsWith("GIT_CONFIG") }.forEach { env.remove(it) }
+        val process = pb.start()
         val out = process.inputStream.bufferedReader().use { it.readText().trim() }
         process.waitFor()
         if (process.exitValue() == 0 && out.isNotEmpty()) out else null
@@ -48,15 +51,25 @@ fun runGit(vararg args: String): String? {
     }
 }
 
+// First FujiSU commit — version codes count only our own history, so CI
+// builds read 30001, 30002, ... instead of inheriting upstream's ~37k count.
+val fujisuBaseCommit = "f4c4e914"
+
 fun getGitCommitCount(): Int {
-    return runGit("rev-list", "--count", "HEAD")?.toIntOrNull() ?: 0
+    val ours = runGit("rev-list", "--count", "$fujisuBaseCommit..HEAD")?.toIntOrNull()
+    return (ours ?: 0) + 1
 }
 
+val managerVersionCode by extra(getVersionCode())
+val managerVersionName by extra(getVersionName())
+
 fun getGitDescribe(): String {
-    // Prefer a release tag (v1.0.0 / v1.0.0-3-gabc123). Never fall back to a bare
-    // commit hash — FujiSU builds must read like product versions ("1.0.0"), not
-    // git plumbing. Without any tag we report the base product version.
-    return runGit("describe", "--tags") ?: "1.0.0"
+    // FujiSU releases are tagged "fujisu-v1.0.0" style. That namespace can never
+    // collide with upstream KernelSU-Next tags (v1.x/v3.x) inherited in history,
+    // so a describe hit always means one of OUR releases. Without a tag we report
+    // the base product version — never a bare commit hash.
+    val describe = runGit("describe", "--tags", "--match", "fujisu-v*")
+    return describe?.removePrefix("fujisu-v") ?: "1.0.0"
 }
 
 fun getVersionCode(): Int {

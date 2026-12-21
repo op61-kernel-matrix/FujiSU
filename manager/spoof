@@ -33,7 +33,7 @@ fi
 
 if [ -f "./app/build.gradle.kts" ]; then
     sed -i '/val managerVersionName:/a val managerVersionNameSpoofed = "${managerVersionName}-spoofed"' ./app/build.gradle.kts
-    sed -i 's/outputFileName = "FujiSU_${managerVersionName}_${managerVersionCode}-\$name.apk"/outputFileName = "FujiSU_${managerVersionNameSpoofed}_${managerVersionCode}-\$name.apk"/' ./app/build.gradle.kts
+    sed -i 's/outputFileName = "FujiSU_${managerVersionName}-${managerVersionCode}-\$name.apk"/outputFileName = "FujiSU_${managerVersionNameSpoofed}-${managerVersionCode}-\$name.apk"/' ./app/build.gradle.kts
 fi
 
 echo "Done."

@@ -705,10 +705,11 @@ private fun TopBar(
                 }
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_ksu_next),
+                    painter = painterResource(R.drawable.ic_fujisu_logo),
                     contentDescription = null,
                     modifier = Modifier
                         .padding(end = 8.dp)
+                        .size(28.dp)
                         .graphicsLayer {
                             rotationZ = rotation
                         }
@@ -1113,7 +1114,8 @@ private data class HomeInfoSnapshot(
     val unameRelease: String = "",
     val unameMachine: String = "",
     val seccompStatus: String = "Unavailable",
-    val selinuxStatusRes: Int = R.string.selinux_status_unknown,
+    // Enforcing is the shipped default; only an actual kernel read may override it.
+    val selinuxStatusRes: Int = R.string.selinux_status_enforcing,
 )
 
 private fun buildHomeInfoSnapshot(
@@ -1163,7 +1165,6 @@ private fun buildHomeInfoSnapshot(
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun InfoCard(autoExpand: Boolean = false) {
     val context = LocalContext.current
@@ -1190,73 +1191,54 @@ private fun InfoCard(autoExpand: Boolean = false) {
                 .padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 20.dp)
         ) {
             @Composable
-            fun InfoCardItem(label: String, content: String, icon: Any? = null) {
+            fun InfoCardItem(
+                label: String,
+                content: String,
+                icon: Any? = null,
+                tint: Color = MaterialTheme.colorScheme.primary
+            ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (icon != null) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            when (icon) {
-                                is ImageVector -> Icon(
-                                    imageVector = icon,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp),
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                                is Painter -> Icon(
-                                    painter = icon,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp),
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
+                        when (icon) {
+                            is ImageVector -> Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                modifier = Modifier.size(26.dp),
+                                tint = tint
+                            )
+                            is Painter -> Icon(
+                                painter = icon,
+                                contentDescription = null,
+                                modifier = Modifier.size(26.dp),
+                                tint = tint
+                            )
                         }
-                        Spacer(Modifier.width(16.dp))
+                        Spacer(Modifier.width(18.dp))
                     }
                     Column {
                         Text(
-                            text = label.uppercase(),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 1.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = label,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
                         )
                         Text(
                             text = content,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 2.dp)
                         )
                     }
                 }
             }
 
-            @Composable
-            fun InfoMiniTile(label: String, content: String, modifier: Modifier = Modifier) {
-                Surface(
-                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = modifier
-                ) {
-                    Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-                        Text(
-                            text = label.uppercase(),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 1.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = content,
-                            style = MaterialTheme.typography.titleSmall,
-                            modifier = Modifier.padding(top = 2.dp)
-                        )
-                    }
-                }
-            }
+            val iconOrange = Color(0xFFFFA726)
+            val iconCyan = Color(0xFF4DD0E1)
+            val iconBlue = Color(0xFF42A5F5)
+            val iconGreen = Color(0xFF66BB6A)
+            val iconGrey = Color(0xFF9E9E9E)
+            val iconLime = Color(0xFFAEEA00)
+            val iconPurple = Color(0xFFBA68C8)
+            val iconLavender = Color(0xFFB39DDB)
 
             Column {
                 InfoCardItem(
@@ -1266,16 +1248,33 @@ private fun InfoCard(autoExpand: Boolean = false) {
                     } else {
                         "${homeInfo.managerVersion.first}-${homeInfo.managerVersion.second}-${homeInfo.managerUAPIVersion}"
                     },
-                    icon = Icons.Filled.AutoAwesomeMotion,
+                    icon = Icons.Filled.Terminal,
+                    tint = iconOrange
                 )
 
                 if (ksuVersion != null) {
+                    Spacer(Modifier.height(18.dp))
+                    InfoCardItem(
+                        label = stringResource(R.string.home_device_model),
+                        content = Build.MODEL,
+                        icon = Icons.Filled.PhoneAndroid,
+                        tint = iconBlue
+                    )
+
+                    Spacer(Modifier.height(18.dp))
+                    InfoCardItem(
+                        label = stringResource(R.string.hook_mode),
+                        content = homeInfo.hookMode ?: stringResource(R.string.unavailable),
+                        icon = Icons.Filled.Anchor,
+                        tint = iconGrey
+                    )
+
                     // Metamodule row only appears once a metamodule has actually been
                     // flashed and verified from the Modules section.
                     if (homeInfo.metaModule == "Installed") {
                         val metaInfo = homeInfo.metaInfo
                         val metaDetail = if (metaInfo != null) " | ${metaInfo.name} | ${metaInfo.version}" else ""
-                        Spacer(Modifier.height(16.dp))
+                        Spacer(Modifier.height(18.dp))
                         InfoCardItem(
                             label = stringResource(R.string.home_metamodule_status),
                             content = when {
@@ -1284,74 +1283,73 @@ private fun InfoCard(autoExpand: Boolean = false) {
                                 else ->
                                     stringResource(R.string.installed) + metaDetail
                             },
-                            icon = Icons.Filled.SettingsSuggest
+                            icon = Icons.Filled.TableChart,
+                            tint = iconCyan
                         )
                     }
 
                     if (homeInfo.suSFS == "Supported") {
-                        Spacer(Modifier.height(16.dp))
+                        Spacer(Modifier.height(18.dp))
                         InfoCardItem(
                             label = stringResource(R.string.home_susfs_version),
                             content = "${stringResource(R.string.supported)} | ${homeInfo.suSFSVersion ?: stringResource(R.string.unavailable)} (${homeInfo.suSFSVariant ?: stringResource(R.string.unavailable)})",
                             icon = painterResource(R.drawable.ic_sus),
+                            tint = iconLime
                         )
                     }
 
                     if (homeInfo.zygiskEnabled) {
-                        Spacer(Modifier.height(16.dp))
+                        Spacer(Modifier.height(18.dp))
                         val zygiskInfo = homeInfo.zygiskInfo
                         val zygiskDetail = if (zygiskInfo != null) " | ${zygiskInfo.name} | ${zygiskInfo.version}" else ""
                         InfoCardItem(
                             label = stringResource(R.string.zygisk_status),
                             content = stringResource(R.string.enabled) + zygiskDetail,
-                            icon = Icons.Filled.Vaccines
+                            icon = Icons.Filled.Tune,
+                            tint = iconGrey
                         )
                     }
                 }
 
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(18.dp))
                 InfoCardItem(
                     label = stringResource(R.string.home_kernel),
                     content = "${homeInfo.unameRelease} (${homeInfo.unameMachine})",
                     icon = painterResource(R.drawable.ic_linux),
+                    tint = iconCyan
                 )
 
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(18.dp))
                 InfoCardItem(
                     label = stringResource(R.string.home_android),
                     content = "${Build.VERSION.RELEASE} (${Build.VERSION.SDK_INT})",
                     icon = Icons.Filled.Android,
+                    tint = iconGreen
                 )
 
-                Spacer(Modifier.height(16.dp))
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    if (ksuVersion != null) {
-                        InfoMiniTile(
-                            label = stringResource(R.string.hook_mode),
-                            content = homeInfo.hookMode ?: stringResource(R.string.unavailable),
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    InfoMiniTile(
-                        label = stringResource(R.string.home_selinux_status),
-                        content = stringResource(homeInfo.selinuxStatusRes),
-                        modifier = Modifier.weight(1f)
-                    )
-                    InfoMiniTile(
-                        label = stringResource(R.string.home_seccomp_status),
-                        content = homeInfo.seccompStatus,
-                        modifier = Modifier.weight(1f)
-                    )
-                    InfoMiniTile(
-                        label = stringResource(R.string.home_abi),
-                        content = Build.SUPPORTED_ABIS.joinToString(", "),
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                Spacer(Modifier.height(18.dp))
+                InfoCardItem(
+                    label = stringResource(R.string.home_abi),
+                    content = Build.SUPPORTED_ABIS.joinToString(", "),
+                    icon = Icons.Filled.DataObject,
+                    tint = iconPurple
+                )
+
+                Spacer(Modifier.height(18.dp))
+                InfoCardItem(
+                    label = stringResource(R.string.home_selinux_status),
+                    content = stringResource(homeInfo.selinuxStatusRes),
+                    icon = Icons.Filled.Security,
+                    tint = iconLavender
+                )
+
+                Spacer(Modifier.height(18.dp))
+                InfoCardItem(
+                    label = stringResource(R.string.home_seccomp_status),
+                    content = homeInfo.seccompStatus,
+                    icon = Icons.Filled.FilterAlt,
+                    tint = iconPurple
+                )
             }
         }
     }
