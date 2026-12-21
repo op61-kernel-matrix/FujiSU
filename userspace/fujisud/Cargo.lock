@@ -405,9 +405,9 @@ dependencies = [
 
 [[package]]
 name = "crc-catalog"
-version = "2.4.0"
+version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "19d374276b40fb8bbdee95aef7c7fa6b5316ec764510eb64b8dd0e2ed0d7e7f5"
+checksum = "217698eaf96b4a3f0bc4f3662aaa55bdf913cd54d7204591faa790070c6d0853"
 
 [[package]]
 name = "crc32fast"
@@ -682,6 +682,60 @@ name = "foldhash"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
+
+[[package]]
+name = "fujiinit"
+version = "2.0.0"
+dependencies = [
+ "anyhow",
+ "goblin",
+ "kernlog",
+ "log",
+ "rustix 0.38.34",
+ "scroll",
+ "syscalls",
+]
+
+[[package]]
+name = "fujisud"
+version = "0.1.0"
+dependencies = [
+ "android-bootimg",
+ "android_logger",
+ "anyhow",
+ "base16ct",
+ "bindgen",
+ "chrono",
+ "clap",
+ "const_format",
+ "derive-new",
+ "encoding_rs",
+ "env_logger",
+ "extattr",
+ "fujiinit",
+ "getopts",
+ "humansize",
+ "is_executable",
+ "java-properties",
+ "jwalk",
+ "libc",
+ "log",
+ "memmap2",
+ "nom 8.0.0",
+ "prop-rs-android",
+ "regex-lite",
+ "rust-embed",
+ "rustix 1.1.4",
+ "serde",
+ "serde_json",
+ "sha1",
+ "sha256",
+ "tempfile",
+ "unicode-normalization",
+ "which",
+ "zip 8.5.0",
+ "zip-extensions",
+]
 
 [[package]]
 name = "generic-array"
@@ -984,60 +1038,6 @@ source = "git+https://github.com/kstep/kernlog.rs#68caa7bf1e27baea35b00ebba786ca
 dependencies = [
  "libc",
  "log",
-]
-
-[[package]]
-name = "ksud"
-version = "0.1.0"
-dependencies = [
- "android-bootimg",
- "android_logger",
- "anyhow",
- "base16ct",
- "bindgen",
- "chrono",
- "clap",
- "const_format",
- "derive-new",
- "encoding_rs",
- "env_logger",
- "extattr",
- "getopts",
- "humansize",
- "is_executable",
- "java-properties",
- "jwalk",
- "ksuinit",
- "libc",
- "log",
- "memmap2",
- "nom 8.0.0",
- "prop-rs-android",
- "regex-lite",
- "rust-embed",
- "rustix 1.1.4",
- "serde",
- "serde_json",
- "sha1",
- "sha256",
- "tempfile",
- "unicode-normalization",
- "which",
- "zip 8.5.0",
- "zip-extensions",
-]
-
-[[package]]
-name = "ksuinit"
-version = "2.0.0"
-dependencies = [
- "anyhow",
- "goblin",
- "kernlog",
- "log",
- "rustix 0.38.34",
- "scroll",
- "syscalls",
 ]
 
 [[package]]
