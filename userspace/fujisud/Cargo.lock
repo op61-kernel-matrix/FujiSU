@@ -684,6 +684,60 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
 
 [[package]]
+name = "fujiinit"
+version = "2.0.0"
+dependencies = [
+ "anyhow",
+ "goblin",
+ "kernlog",
+ "log",
+ "rustix 0.38.34",
+ "scroll",
+ "syscalls",
+]
+
+[[package]]
+name = "fujisud"
+version = "0.1.0"
+dependencies = [
+ "android-bootimg",
+ "android_logger",
+ "anyhow",
+ "base16ct",
+ "bindgen",
+ "chrono",
+ "clap",
+ "const_format",
+ "derive-new",
+ "encoding_rs",
+ "env_logger",
+ "extattr",
+ "fujiinit",
+ "getopts",
+ "humansize",
+ "is_executable",
+ "java-properties",
+ "jwalk",
+ "libc",
+ "log",
+ "memmap2",
+ "nom 8.0.0",
+ "prop-rs-android",
+ "regex-lite",
+ "rust-embed",
+ "rustix 1.1.4",
+ "serde",
+ "serde_json",
+ "sha1",
+ "sha256",
+ "tempfile",
+ "unicode-normalization",
+ "which",
+ "zip 8.5.0",
+ "zip-extensions",
+]
+
+[[package]]
 name = "generic-array"
 version = "0.14.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -984,60 +1038,6 @@ source = "git+https://github.com/kstep/kernlog.rs#68caa7bf1e27baea35b00ebba786ca
 dependencies = [
  "libc",
  "log",
-]
-
-[[package]]
-name = "ksud"
-version = "0.1.0"
-dependencies = [
- "android-bootimg",
- "android_logger",
- "anyhow",
- "base16ct",
- "bindgen",
- "chrono",
- "clap",
- "const_format",
- "derive-new",
- "encoding_rs",
- "env_logger",
- "extattr",
- "getopts",
- "humansize",
- "is_executable",
- "java-properties",
- "jwalk",
- "ksuinit",
- "libc",
- "log",
- "memmap2",
- "nom 8.0.0",
- "prop-rs-android",
- "regex-lite",
- "rust-embed",
- "rustix 1.1.4",
- "serde",
- "serde_json",
- "sha1",
- "sha256",
- "tempfile",
- "unicode-normalization",
- "which",
- "zip 8.5.0",
- "zip-extensions",
-]
-
-[[package]]
-name = "ksuinit"
-version = "2.0.0"
-dependencies = [
- "anyhow",
- "goblin",
- "kernlog",
- "log",
- "rustix 0.38.34",
- "scroll",
- "syscalls",
 ]
 
 [[package]]
@@ -1825,11 +1825,11 @@ dependencies = [
 
 [[package]]
 name = "wasip2"
-version = "1.0.2+wasi-0.2.9"
+version = "1.0.4+wasi-0.2.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9517f9239f02c069db75e65f174b3da828fe5f5b945c4dd26bd25d89c03ebcf5"
+checksum = "b67efb37e106e55ce722a510d6b5f9c17f083e5fc79afc2badeb12cc313d9487"
 dependencies = [
- "wit-bindgen",
+ "wit-bindgen 0.57.1",
 ]
 
 [[package]]
@@ -1838,7 +1838,7 @@ version = "0.4.0+wasi-0.3.0-rc-2026-01-06"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5428f8bf88ea5ddc08faddef2ac4a67e390b88186c703ce6dbd955e1c145aca5"
 dependencies = [
- "wit-bindgen",
+ "wit-bindgen 0.51.0",
 ]
 
 [[package]]
@@ -2174,6 +2174,12 @@ checksum = "d7249219f66ced02969388cf2bb044a09756a083d0fab1e566056b04d9fbcaa5"
 dependencies = [
  "wit-bindgen-rust-macro",
 ]
+
+[[package]]
+name = "wit-bindgen"
+version = "0.57.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 
 [[package]]
 name = "wit-bindgen-core"
