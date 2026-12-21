@@ -101,5 +101,5 @@ jobs:
     - name: Upload RISC-V ksuinit artifact
       uses: actions/upload-artifact@v7
       with:
-        name: ksuinit-riscv64
-        path: userspace/fujiinit/target/riscv64-linux-android/release/ksuinit
+        name: fujiinit-riscv64
+        path: userspace/fujiinit/target/riscv64-linux-android/release/fujiinit
