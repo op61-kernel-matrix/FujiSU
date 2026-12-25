@@ -204,6 +204,12 @@
     <string name="install_inactive_slot">Install to inactive slot (After OTA)</string>
     <string name="install_inactive_slot_warning">Your device will be **FORCED** to boot to the current inactive slot after a reboot!\nOnly use this option after OTA is done.\nContinue?</string>
     <string name="install_next">Next</string>
+    <string name="install_tab_lkm">LKM</string>
+    <string name="install_tab_anykernel3">AnyKernel3</string>
+    <string name="install_tab_lkm_summary">Patch boot / init_boot with the FujiSU kernel module</string>
+    <string name="install_tab_ak3_summary">Flash an AnyKernel3 zip as root</string>
+    <string name="ak3_notice">The zip runs as root and its install script decides which partitions are written.</string>
+    <string name="patch_and_save">Patch and save image</string>
     <string name="select_file_tip">%1$s partition image is recommended!</string>
     <string name="select_kmi">Select KMI</string>
     <string name="detected_kmi">KMI (auto-detected): %1$s</string>

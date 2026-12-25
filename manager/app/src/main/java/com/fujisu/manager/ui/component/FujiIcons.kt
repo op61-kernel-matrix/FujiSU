@@ -281,4 +281,89 @@ object FujiIcons {
             )
         }
     }
+
+    /** Folder with a download arrow - select an image and patch it. */
+    val InstallFile: ImageVector by lazy {
+        materialIcon(name = "FujiInstallFile") {
+            addPath(
+                pathData = path(
+                    "M3.5,6.5 L9.4,6.5 L11.2,8.8 L20.5,8.8 L20.5,18.5 L3.5,18.5 Z " +
+                    "M12,10.8 L12,15.4 M9.8,13.4 L12,15.6 L14.2,13.4"
+                ),
+                fill = null,
+                stroke = stroke,
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            )
+        }
+    }
+
+    /** Lightning bolt - direct install. */
+    val DirectFlash: ImageVector by lazy {
+        materialIcon(name = "FujiDirectFlash") {
+            addPath(
+                pathData = path(
+                    "M13.2,3 L6.2,13 L10.6,13 L9.9,21 L17.8,10.6 L13.2,10.6 Z"
+                ),
+                fill = null,
+                stroke = stroke,
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            )
+        }
+    }
+
+    /** Stacked slots with a swap arrow - install to the inactive slot. */
+    val InactiveSlot: ImageVector by lazy {
+        materialIcon(name = "FujiInactiveSlot") {
+            addPath(
+                pathData = path(
+                    "M4,5 L15,5 L15,10 L4,10 Z M9,14 L20,14 L20,19 L9,19 Z " +
+                    "M17.6,7.5 L20.6,7.5 M19,5.6 L20.6,7.5 L19,9.4 " +
+                    "M6.4,16.5 L3.4,16.5 M5,18.4 L3.4,16.5 L5,14.6"
+                ),
+                fill = null,
+                stroke = stroke,
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            )
+        }
+    }
+
+    /** Archive box with a bolt inside - AnyKernel3 zip. */
+    val Ak3Zip: ImageVector by lazy {
+        materialIcon(name = "FujiAk3Zip") {
+            addPath(
+                pathData = path(
+                    "M5.5,4.5 L18.5,4.5 L18.5,19.5 L5.5,19.5 Z " +
+                    "M12.8,7.6 L9.2,12.4 L11.7,12.4 L11,16.4 L14.8,11.6 L12.2,11.6 Z"
+                ),
+                fill = null,
+                stroke = stroke,
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            )
+        }
+    }
+
+    /** Price tag - detected KMI chip. */
+    val KmiTag: ImageVector by lazy {
+        materialIcon(name = "FujiKmiTag") {
+            addPath(
+                pathData = path(
+                    "M3.5,4 L9.6,4 L20,14.4 L14.4,20 L4,9.6 L4,4 Z " +
+                    "M8,8 m-1.2,0 a1.2,1.2 0 1 0 2.4,0 a1.2,1.2 0 1 0 -2.4,0"
+                ),
+                fill = null,
+                stroke = stroke,
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            )
+        }
+    }
 }

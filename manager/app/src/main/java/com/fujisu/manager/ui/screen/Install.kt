@@ -12,15 +12,18 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material3.*
@@ -29,12 +32,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import com.fujisu.manager.ui.LocalScrollState
 import com.fujisu.manager.ui.rememberScrollConnection
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -52,20 +58,27 @@ import com.ramcosta.composedestinations.navigation.EmptyDestinationsNavigator
 import com.fujisu.manager.*
 import com.fujisu.manager.R
 import com.fujisu.manager.ui.component.DialogHandle
+import com.fujisu.manager.ui.component.FujiGlassCard
+import com.fujisu.manager.ui.component.FujiIcons
 import com.fujisu.manager.ui.component.SwitchItem
+import com.fujisu.manager.ui.component.fujiGlassBorder
+import com.fujisu.manager.ui.component.fujiGlassContainer
 import com.fujisu.manager.ui.component.rememberConfirmDialog
 import com.fujisu.manager.ui.component.rememberCustomDialog
 import com.fujisu.manager.ui.util.*
 import java.util.Locale
 
 /**
- * @author weishu
- * @date 2024/3/12.
+ * FinaSU-style install screen: LKM / AnyKernel3 tabs, glass cards, and a
+ * colored FujiSU symbol per method.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Destination<RootGraph>
 @Composable
 fun InstallScreen(navigator: DestinationsNavigator) {
+
+    // 0 = LKM, 1 = AnyKernel3
+    var installTab by rememberSaveable { mutableStateOf(0) }
 
     var installMethod by remember {
         mutableStateOf<InstallMethod?>(null)
@@ -111,7 +124,7 @@ fun InstallScreen(navigator: DestinationsNavigator) {
         value = runCatching { getCurrentKmi().trim() }.getOrDefault("")
     }
 
-    val onClickNext = {
+    val onClickNext: () -> Unit = {
         when (installMethod) {
             is InstallMethod.AnyKernel -> {
                 onInstall()
@@ -156,6 +169,16 @@ fun InstallScreen(navigator: DestinationsNavigator) {
         )
     } else null
 
+    // Switching tabs drops a selection that does not belong to the new tab.
+    fun onTabSelected(tab: Int) {
+        installTab = tab
+        val keep = when (tab) {
+            1 -> installMethod is InstallMethod.AnyKernel
+            else -> installMethod !is InstallMethod.AnyKernel
+        }
+        if (!keep) installMethod = null
+    }
+
     Scaffold(
         topBar = {
             TopBar(
@@ -180,85 +203,37 @@ fun InstallScreen(navigator: DestinationsNavigator) {
                 }
                 .verticalScroll(rememberScrollState())
         ) {
-            SelectInstallMethod(
-                installMethod,
-                onFlashModulesRequested = { uri ->
-                    navigator.navigate(FlashScreenDestination(FlashIt.FlashModules(listOf(uri))))
-                }
-            ) { method ->
-                installMethod = method
-            }
-
-            val rotationState by animateFloatAsState(
-                targetValue = if (advancedOptionsShown) 180f else 0f,
-                label = "RotationAnimation"
+            // LKM / AnyKernel3 segmented selector
+            InstallTabSelector(
+                selectedTab = installTab,
+                onTabSelected = ::onTabSelected
             )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.advanced_options)) },
-                trailingContent = {
-                    Icon(
-                        imageVector = Icons.Filled.ExpandMore,
-                        contentDescription = stringResource(R.string.expand),
-                        modifier = Modifier.graphicsLayer { rotationZ = rotationState }
-                    )
-                },
-                modifier = Modifier.clickable { advancedOptionsShown = !advancedOptionsShown }
-            )
-            AnimatedVisibility(
-                visible = advancedOptionsShown,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut()
-            ) {
-                Column {
-                    SwitchItem(
-                        title = stringResource(id = R.string.allow_shell),
-                        summary = stringResource(id = R.string.allow_shell_summary),
-                        checked = allowShell,
-                        onCheckedChange = { allowShell = it }
-                    )
-                    SwitchItem(
-                        title = stringResource(id = R.string.enable_adb),
-                        summary = stringResource(id = R.string.enable_adb_summary),
-                        checked = enableAdb,
-                        onCheckedChange = { enableAdb = it }
-                    )
-                }
-            }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-            ) {
-                (lkmSelection as? LkmSelection.LkmUri)?.let {
-                    Text(
-                        stringResource(
-                            id = R.string.selected_lkm,
-                            it.uri.lastPathSegment ?: "(file)"
-                        )
-                    )
-                }
-
-                // Read-only KMI confirmation: fujisud resolves the exact KMI itself,
-                // this is only shown so the user knows what will be used.
-                if (lkmSelection == LkmSelection.KmiNone && currentKmi.isNotBlank()) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(id = R.string.detected_kmi, currentKmi),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-                Button(modifier = Modifier.fillMaxWidth(),
-                    enabled = installMethod != null,
-                    onClick = {
-                        onClickNext()
-                    }) {
-                    Text(
-                        stringResource(id = R.string.install_next),
-                        fontSize = MaterialTheme.typography.bodyMedium.fontSize
-                    )
-                }
+            if (installTab == 0) {
+                LkmInstallTab(
+                    selectedMethod = installMethod,
+                    onMethodSelected = { installMethod = it },
+                    advancedOptionsShown = advancedOptionsShown,
+                    onToggleAdvanced = { advancedOptionsShown = !advancedOptionsShown },
+                    allowShell = allowShell,
+                    onAllowShellChange = { allowShell = it },
+                    enableAdb = enableAdb,
+                    onEnableAdbChange = { enableAdb = it },
+                    lkmSelection = lkmSelection,
+                    currentKmi = currentKmi,
+                    onFlashModulesRequested = { uri ->
+                        navigator.navigate(FlashScreenDestination(FlashIt.FlashModules(listOf(uri))))
+                    },
+                    onClickNext = onClickNext
+                )
+            } else {
+                Ak3InstallTab(
+                    selectedMethod = installMethod,
+                    onMethodSelected = { installMethod = it },
+                    onFlashModulesRequested = { uri ->
+                        navigator.navigate(FlashScreenDestination(FlashIt.FlashModules(listOf(uri))))
+                    }
+                )
             }
         }
     }
@@ -267,7 +242,7 @@ fun InstallScreen(navigator: DestinationsNavigator) {
 sealed class InstallMethod {
     data class SelectFile(
         val uri: Uri? = null,
-        @param:StringRes override val label: Int = R.string.select_file,
+        @param:StringRes override val label: Int = R.string.patch_and_save,
         override val summary: String?
     ) : InstallMethod()
 
@@ -292,10 +267,139 @@ sealed class InstallMethod {
 }
 
 @Composable
-private fun SelectInstallMethod(
+private fun InstallTabSelector(
+    selectedTab: Int,
+    onTabSelected: (Int) -> Unit
+) {
+    val tabs = listOf(
+        R.string.install_tab_lkm to R.string.install_tab_lkm_summary,
+        R.string.install_tab_anykernel3 to R.string.install_tab_ak3_summary
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(fujiGlassContainer())
+            .border(1.dp, fujiGlassBorder(), RoundedCornerShape(24.dp))
+            .padding(6.dp)
+    ) {
+        tabs.forEachIndexed { index, (labelRes, _) ->
+            val selected = selectedTab == index
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(
+                        if (selected) MaterialTheme.colorScheme.primaryContainer
+                        else Color.Transparent
+                    )
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = androidx.compose.foundation.LocalIndication.current
+                    ) { onTabSelected(index) }
+                    .padding(vertical = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = stringResource(labelRes),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+                    else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+/** One glass install-method card with its own colored FujiSU symbol. */
+@Composable
+private fun MethodCard(
+    icon: ImageVector,
+    tint: Color,
+    title: String,
+    summary: String? = null,
+    selected: Boolean,
+    enabled: Boolean = true,
+    onClick: () -> Unit
+) {
+    val borderColor = when {
+        selected -> MaterialTheme.colorScheme.primary
+        else -> fujiGlassBorder()
+    }
+    FujiGlassCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+            .border(
+                width = if (selected) 1.5.dp else 1.dp,
+                color = borderColor,
+                shape = RoundedCornerShape(28.dp)
+            )
+            .clickable(enabled = enabled, onClick = onClick)
+            .alphaCompat(enabled)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(tint.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+            Spacer(Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                summary?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+            }
+            if (selected) {
+                Icon(
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        }
+    }
+}
+
+private fun Modifier.alphaCompat(enabled: Boolean): Modifier =
+    if (enabled) this else this.then(Modifier.graphicsLayer { alpha = 0.4f })
+
+@Composable
+private fun LkmInstallTab(
     selectedMethod: InstallMethod?,
+    onMethodSelected: (InstallMethod) -> Unit,
+    advancedOptionsShown: Boolean,
+    onToggleAdvanced: () -> Unit,
+    allowShell: Boolean,
+    onAllowShellChange: (Boolean) -> Unit,
+    enableAdb: Boolean,
+    onEnableAdbChange: (Boolean) -> Unit,
+    lkmSelection: LkmSelection,
+    currentKmi: String,
     onFlashModulesRequested: (Uri) -> Unit = {},
-    onSelected: (InstallMethod) -> Unit = {}
+    onClickNext: () -> Unit
 ) {
     val context = LocalContext.current
     val rootAvailable = rootAvailable()
@@ -310,30 +414,13 @@ private fun SelectInstallMethod(
         else
             "init_boot/vendor_boot"
     )
-    val radioOptions = mutableListOf<InstallMethod>()
-
-    radioOptions.add(InstallMethod.SelectFile(summary = selectFileTip))
-
-    if (rootAvailable) {
-        if (!Natives.isLateLoadMode) {
-            if (kernelVersion.isGKI()) {
-                radioOptions.add(InstallMethod.DirectInstall)
-                if (isAbDevice) {
-                    radioOptions.add(InstallMethod.DirectInstallToInactiveSlot)
-                }
-            }
-
-            radioOptions.add(InstallMethod.AnyKernel())
-        }
-    }
 
     val selectImageLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) {
         if (it.resultCode == Activity.RESULT_OK) {
             it.data?.data?.let { uri ->
-                val option = InstallMethod.SelectFile(uri, summary = selectFileTip)
-                onSelected(option)
+                onMethodSelected(InstallMethod.SelectFile(uri, summary = selectFileTip))
             }
         }
     }
@@ -345,7 +432,7 @@ private fun SelectInstallMethod(
             it.data?.data?.let { uri ->
                 // auto-detect: a module zip picked here flashes as module(s)
                 if (ZipUtils.isAnyKernel3Zip(context, uri)) {
-                    onSelected(InstallMethod.AnyKernel(uri))
+                    onMethodSelected(InstallMethod.AnyKernel(uri))
                 } else {
                     onFlashModulesRequested(uri)
                 }
@@ -354,81 +441,230 @@ private fun SelectInstallMethod(
     }
 
     val confirmDialog = rememberConfirmDialog(onConfirm = {
-        onSelected(InstallMethod.DirectInstallToInactiveSlot)
+        onMethodSelected(InstallMethod.DirectInstallToInactiveSlot)
     }, onDismiss = null)
     val dialogTitle = stringResource(id = android.R.string.dialog_alert_title)
     val dialogContent = stringResource(id = R.string.install_inactive_slot_warning)
 
-    val onClick = { option: InstallMethod ->
+    Text(
+        text = stringResource(R.string.install_tab_lkm_summary),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 12.dp)
+    )
 
-        when (option) {
-            is InstallMethod.SelectFile -> {
-                selectImageLauncher.launch(Intent(Intent.ACTION_GET_CONTENT).apply {
-                    type = "application/octet-stream"
-                })
+    // Patch and save image - always available
+    MethodCard(
+        icon = FujiIcons.InstallFile,
+        tint = Color(0xFF42A5F5),
+        title = stringResource(R.string.patch_and_save),
+        summary = selectFileTip,
+        selected = selectedMethod is InstallMethod.SelectFile,
+        onClick = {
+            selectImageLauncher.launch(Intent(Intent.ACTION_GET_CONTENT).apply {
+                type = "application/octet-stream"
+            })
+        }
+    )
+
+    val lkmGated = Natives.isLateLoadMode
+    if (rootAvailable && !lkmGated && kernelVersion.isGKI()) {
+        MethodCard(
+            icon = FujiIcons.DirectFlash,
+            tint = Color(0xFFFFA726),
+            title = stringResource(R.string.direct_install),
+            summary = null,
+            selected = selectedMethod is InstallMethod.DirectInstall,
+            onClick = { onMethodSelected(InstallMethod.DirectInstall) }
+        )
+        if (isAbDevice) {
+            MethodCard(
+                icon = FujiIcons.InactiveSlot,
+                tint = Color(0xFFBA68C8),
+                title = stringResource(R.string.install_inactive_slot),
+                summary = null,
+                selected = selectedMethod is InstallMethod.DirectInstallToInactiveSlot,
+                onClick = {
+                    confirmDialog.showConfirm(dialogTitle, dialogContent)
+                }
+            )
+        }
+    }
+
+    // Advanced options fold - glass card
+    val rotationState by animateFloatAsState(
+        targetValue = if (advancedOptionsShown) 180f else 0f,
+        label = "RotationAnimation"
+    )
+    FujiGlassCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+            .clickable(onClick = onToggleAdvanced)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF4DD0E1).copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = FujiIcons.ManagerVersion,
+                    contentDescription = null,
+                    tint = Color(0xFF4DD0E1),
+                    modifier = Modifier.size(26.dp)
+                )
             }
-
-            is InstallMethod.AnyKernel -> {
-                selectAnyKernelLauncher.launch(Intent(Intent.ACTION_GET_CONTENT).apply {
-                    type = "application/zip"
-                    putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                })
-            }
-
-            is InstallMethod.DirectInstall -> {
-                onSelected(option)
-            }
-
-            is InstallMethod.DirectInstallToInactiveSlot -> {
-                confirmDialog.showConfirm(dialogTitle, dialogContent)
+            Spacer(Modifier.width(16.dp))
+            Text(
+                text = stringResource(R.string.advanced_options),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f)
+            )
+            Icon(
+                imageVector = Icons.Filled.ExpandMore,
+                contentDescription = stringResource(R.string.expand),
+                modifier = Modifier.graphicsLayer { rotationZ = rotationState }
+            )
+        }
+        AnimatedVisibility(
+            visible = advancedOptionsShown,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut()
+        ) {
+            Column {
+                SwitchItem(
+                    title = stringResource(id = R.string.allow_shell),
+                    summary = stringResource(id = R.string.allow_shell_summary),
+                    checked = allowShell,
+                    onCheckedChange = onAllowShellChange
+                )
+                SwitchItem(
+                    title = stringResource(id = R.string.enable_adb),
+                    summary = stringResource(id = R.string.enable_adb_summary),
+                    checked = enableAdb,
+                    onCheckedChange = onEnableAdbChange
+                )
             }
         }
     }
 
-    Column {
-        radioOptions.forEach { option ->
-            val interactionSource = remember { MutableInteractionSource() }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp)
+    ) {
+        (lkmSelection as? LkmSelection.LkmUri)?.let {
+            Text(
+                stringResource(
+                    id = R.string.selected_lkm,
+                    it.uri.lastPathSegment ?: "(file)"
+                )
+            )
+        }
+
+        // Read-only KMI confirmation: fujisud resolves the exact KMI itself,
+        // this is only shown so the user knows what will be used.
+        if (lkmSelection == LkmSelection.KmiNone && currentKmi.isNotBlank()) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .toggleable(
-                        value = option.javaClass == selectedMethod?.javaClass,
-                        onValueChange = {
-                            onClick(option)
-                        },
-                        role = Role.RadioButton,
-                        indication = LocalIndication.current,
-                        interactionSource = interactionSource
-                    )
+                modifier = Modifier.padding(bottom = 8.dp)
             ) {
-                RadioButton(
-                    selected = option.javaClass == selectedMethod?.javaClass,
-                    onClick = {
-                        onClick(option)
-                    },
-                    interactionSource = interactionSource
+                Icon(
+                    imageVector = FujiIcons.KmiTag,
+                    contentDescription = null,
+                    tint = Color(0xFF66BB6A),
+                    modifier = Modifier.size(18.dp)
                 )
-                Column(
-                    modifier = Modifier.padding(vertical = 12.dp)
-                ) {
-                    Text(
-                        text = stringResource(id = option.label),
-                        fontSize = MaterialTheme.typography.titleMedium.fontSize,
-                        fontFamily = MaterialTheme.typography.titleMedium.fontFamily,
-                        fontStyle = MaterialTheme.typography.titleMedium.fontStyle
-                    )
-                    option.summary?.let {
-                        Text(
-                            text = it,
-                            fontSize = MaterialTheme.typography.bodySmall.fontSize,
-                            fontFamily = MaterialTheme.typography.bodySmall.fontFamily,
-                            fontStyle = MaterialTheme.typography.bodySmall.fontStyle
-                        )
-                    }
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = stringResource(id = R.string.detected_kmi, currentKmi),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+        Button(modifier = Modifier.fillMaxWidth(),
+            enabled = selectedMethod != null && selectedMethod !is InstallMethod.AnyKernel,
+            onClick = {
+                onClickNext()
+            }) {
+            Text(
+                stringResource(id = R.string.install_next),
+                fontSize = MaterialTheme.typography.bodyMedium.fontSize
+            )
+        }
+    }
+}
+
+@Composable
+private fun Ak3InstallTab(
+    selectedMethod: InstallMethod?,
+    onMethodSelected: (InstallMethod) -> Unit,
+    onFlashModulesRequested: (Uri) -> Unit = {}
+) {
+    val context = LocalContext.current
+    val rootAvailable = rootAvailable()
+
+    val selectAnyKernelLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) {
+        if (it.resultCode == Activity.RESULT_OK) {
+            it.data?.data?.let { uri ->
+                // auto-detect: a module zip picked here flashes as module(s)
+                if (ZipUtils.isAnyKernel3Zip(context, uri)) {
+                    onMethodSelected(InstallMethod.AnyKernel(uri))
+                } else {
+                    onFlashModulesRequested(uri)
                 }
             }
+        }
+    }
+
+    Text(
+        text = stringResource(R.string.install_tab_ak3_summary),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 12.dp)
+    )
+
+    MethodCard(
+        icon = FujiIcons.Ak3Zip,
+        tint = Color(0xFFAEEA00),
+        title = stringResource(R.string.flash_anykernel),
+        summary = null,
+        selected = selectedMethod is InstallMethod.AnyKernel,
+        enabled = rootAvailable,
+        onClick = {
+            selectAnyKernelLauncher.launch(Intent(Intent.ACTION_GET_CONTENT).apply {
+                type = "application/zip"
+                putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+                addCategory(Intent.CATEGORY_OPENABLE)
+            })
+        }
+    )
+
+    FujiGlassCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = FujiIcons.About,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = stringResource(R.string.ak3_notice),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
