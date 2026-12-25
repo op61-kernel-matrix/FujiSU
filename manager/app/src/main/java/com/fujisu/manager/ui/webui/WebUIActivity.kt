@@ -217,6 +217,8 @@ class WebUIActivity : FragmentActivity() {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.allowFileAccess = false
+            // Module webroots update outside the app; never serve stale assets.
+            settings.cacheMode = WebSettings.LOAD_NO_CACHE
 
             addJavascriptInterface(
                 WebViewInterface(this@WebUIActivity, this, moduleDir),

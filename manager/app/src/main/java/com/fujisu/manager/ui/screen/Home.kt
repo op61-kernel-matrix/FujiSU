@@ -93,6 +93,7 @@ import com.fujisu.manager.ui.LocalScrollState
 import com.fujisu.manager.ui.screen.BottomBarDestination
 import com.fujisu.manager.ui.trackScroll 
 import com.fujisu.manager.ui.rememberScrollConnection
+import com.topjohnwu.superuser.io.SuFile
 import java.util.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -1130,6 +1131,12 @@ private fun buildHomeInfoSnapshot(
     val zygiskEnabled = if (ksuVersion == null) false else Natives.isZygiskEnabled()
     val zygiskInfo = if (!zygiskEnabled) null else moduleList.firstOrNull { it.isZygisk && it.enabled }
     val uname = kotlin.runCatching { Os.uname() }.getOrNull()
+    // The FujiSU SUSFS engine publishes the uname string it presents to apps;
+    // prefer it over the process-local syscall so the info page shows exactly
+    // what detection tools would see.
+    val presentedUname = kotlin.runCatching {
+        SuFile("/data/adb/fujisu_susfs/presented-release").readText().trim()
+    }.getOrNull()?.takeIf { it.isNotEmpty() }
     val statusInt = kotlin.runCatching { Os.prctl(21, 0, 0, 0, 0) }.getOrDefault(-1)
     val seccompStatus = when (statusInt) {
         -1 -> "Unavailable"
@@ -1151,7 +1158,7 @@ private fun buildHomeInfoSnapshot(
         suSFSVariant = suSFSVariant,
         zygiskEnabled = zygiskEnabled,
         zygiskInfo = zygiskInfo,
-        unameRelease = uname?.release.orEmpty(),
+        unameRelease = presentedUname ?: uname?.release.orEmpty(),
         unameMachine = uname?.machine.orEmpty(),
         seccompStatus = seccompStatus,
         selinuxStatusRes = getSELinuxStatus(),
