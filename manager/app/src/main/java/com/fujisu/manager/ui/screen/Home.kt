@@ -285,8 +285,6 @@ fun HomeScreen(navigator: DestinationsNavigator) {
             }
 
             InfoCard(autoExpand = developerOptionsEnabled)
-            IssueReportCard()
-            ContributorsCard()
             Spacer(Modifier)
         }
     }
@@ -838,34 +836,21 @@ private fun StatusCard(
         containerColor = Color.Transparent,
         contentColor = Color.White
     )
-    val fallbackColors = CardDefaults.cardColors(
-        containerColor = if (kernelVersionParam.isGKI())
-            MaterialTheme.colorScheme.secondaryContainer
-        else
-            MaterialTheme.colorScheme.errorContainer,
-        contentColor = if (kernelVersionParam.isGKI())
-            MaterialTheme.colorScheme.onSecondaryContainer
-        else
-            MaterialTheme.colorScheme.onErrorContainer
-    )
-
     Card(
-        colors = if (installed) heroColors else fallbackColors,
+        colors = heroColors,
         shape = RoundedCornerShape(28.dp)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(if (installed) Modifier.background(gradient) else Modifier)
+                .background(gradient)
         ) {
-            if (installed) {
-                FujiSilhouette(
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .size(width = 180.dp, height = 110.dp)
-                        .padding(end = 8.dp)
-                )
-            }
+            FujiSilhouette(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .size(width = 180.dp, height = 110.dp)
+                    .padding(end = 8.dp)
+            )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
