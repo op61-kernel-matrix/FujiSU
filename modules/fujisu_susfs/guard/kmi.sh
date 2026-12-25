@@ -1,7 +1,7 @@
 #!/system/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
 # Pick the packaged KMI for a kernel release string.
-# KMI selection logic adapted from inforcqb/susfs4ksu-for-lkm (GPL-2.0, ver2.3.0):
+# KMI selection logic adapted from inforcqb/susfs4ksu-for-lkm (GPL-2.0, ver2.4.0-r9):
 #   https://github.com/inforcqb/susfs4ksu-for-lkm  (module/kmi.sh)
 # The packaged set lives in "$1/kmis" (one <android-os>-<kver> per line).
 

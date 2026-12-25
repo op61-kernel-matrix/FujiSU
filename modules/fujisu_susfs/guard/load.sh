@@ -1,7 +1,7 @@
 #!/system/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
 # FujiSU guard self-loader.
-# Loader skeleton adapted from inforcqb/susfs4ksu-for-lkm (GPL-2.0, ver2.3.0):
+# Loader skeleton adapted from inforcqb/susfs4ksu-for-lkm (GPL-2.0, ver2.4.0-r9):
 #   https://github.com/inforcqb/susfs4ksu-for-lkm  (module/load.sh)
 # Check-first design: never stacks on a guard the manager already loaded and
 # never replaces a built-in SUSFS - it only fills the gap when nothing else
