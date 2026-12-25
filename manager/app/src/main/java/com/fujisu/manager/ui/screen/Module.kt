@@ -84,6 +84,7 @@ import com.fujisu.manager.ui.util.module.Shortcut
 import com.fujisu.manager.ui.util.*
 import com.fujisu.manager.ui.viewmodel.ModuleViewModel
 import com.fujisu.manager.ui.webui.WebUIActivity
+import com.topjohnwu.superuser.ShellUtils
 import com.topjohnwu.superuser.io.SuFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -745,6 +746,17 @@ private fun ModuleList(
                             onCheckChanged = {
                                 scope.launch {
                                     val success = withContext(Dispatchers.IO) {
+                                        // The FujiSU SUSFS shield reverts foreign disable
+                                        // flags on its module; a user toggle-off here is
+                                        // consented via a marker the watchdog honours.
+                                        if (module.id == "fujisu_susfs" && module.enabled) {
+                                            withNewRootShell {
+                                                ShellUtils.fastCmdResult(
+                                                    this,
+                                                    "mkdir -p /data/adb/fujisu_susfs && touch /data/adb/fujisu_susfs/user_disabled"
+                                                )
+                                            }
+                                        }
                                         toggleModule(module.id, !module.enabled)
                                     }
                                     if (success) {
@@ -1098,6 +1110,26 @@ fun ModuleItem(
                                 fontFamily = MaterialTheme.typography.bodySmall.fontFamily,
                                 textDecoration = textDecoration
                             )
+
+                            // Dynamic engine status line (fujisu_status), e.g.
+                            // "✅ Active | ⚡ early load | 🐧 android14-6.1 | 🔒 SUSFS v2.3.0"
+                            module.statusLine?.let { statusLine ->
+                                val symbols = listOf("✅", "⚡", "🐧", "🔒", "🛡")
+                                val rendered = statusLine.split('|')
+                                    .filter { it.isNotBlank() }
+                                    .mapIndexed { i, part ->
+                                        "${symbols.getOrElse(i) { "•" }} $part"
+                                    }
+                                    .joinToString("  |  ")
+                                Text(
+                                    text = rendered,
+                                    fontSize = MaterialTheme.typography.bodySmall.fontSize,
+                                    lineHeight = MaterialTheme.typography.bodySmall.lineHeight,
+                                    fontFamily = MaterialTheme.typography.bodySmall.fontFamily,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(top = 4.dp)
+                                )
+                            }
 
                             if (developerOptionsEnabled) {
 

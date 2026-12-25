@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>FujiSU SUSFS</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-top">
+    <div class="hero-brand">
+      <span class="hero-title">FUJISU</span>
+      <span class="hero-badge">SuSFS+LKM/GKI</span>
+    </div>
+    <span class="hero-author">Nostalgic</span>
+  </div>
+  <div class="hero-state">
+    <span class="dot" id="state-dot"></span>
+    <span class="hero-status" id="hero-status">Loading</span>
+  </div>
+  <div class="hero-chips" id="hero-chips">
+    <span class="chip">v1.0.0</span>
+    <span class="chip" id="chip-kmi">-</span>
+    <span class="chip" id="chip-susfs">SUSFS -</span>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="status">Status</button>
+  <button class="tab" data-tab="checks">Checks <span class="tab-badge" id="checks-badge" hidden>0</span></button>
+  <button class="tab" data-tab="controls">Controls</button>
+</nav>
+
+<main>
+  <!-- STATUS -->
+  <section id="panel-status" class="panel active">
+    <div id="attention" hidden>
+      <p class="section-label">Needs attention</p>
+      <div class="attention-card" id="attention-card"></div>
+    </div>
+
+    <p class="section-label">Module</p>
+    <div class="rows" id="status-rows"></div>
+
+    <div class="btn-row">
+      <button class="btn" id="btn-refresh">Refresh</button>
+      <button class="btn" id="btn-logs">Capture logs</button>
+      <button class="btn" id="btn-report">Copy report</button>
+    </div>
+    <p class="hint">Capture logs writes one report to /sdcard/Download for triage. It reads only.</p>
+  </section>
+
+  <!-- CHECKS -->
+  <section id="panel-checks" class="panel">
+    <div class="checks-head">
+      <span class="checks-summary" id="checks-summary">Not run yet</span>
+      <button class="btn btn-solid" id="btn-run-checks">Run checks</button>
+    </div>
+    <div id="checks-list"></div>
+  </section>
+
+  <!-- CONTROLS -->
+  <section id="panel-controls" class="panel">
+    <p class="section-label">Kernel interface</p>
+    <div class="rows">
+      <div class="switch-row"><div><p class="row-title">Spoof uname</p><p class="row-sub">BRENE-style generated release string.</p></div><label class="switch"><input type="checkbox" data-key="spoof_uname"><span></span></label></div>
+      <div class="switch-row"><div><p class="row-title">Custom uname override</p><p class="row-sub">Use the release/version fields below instead.</p></div><label class="switch"><input type="checkbox" data-key="custom_spoof_uname"><span></span></label></div>
+      <div class="switch-row indent">
+        <input class="text-field" id="custom_kernel_release" placeholder="kernel release">
+        <input class="text-field" id="custom_kernel_version" placeholder="kernel version">
+        <button class="btn" id="btn-custom-uname">Apply</button>
+      </div>
+      <div class="switch-row"><div><p class="row-title">Spoof cmdline / bootconfig</p><p class="row-sub">Green verified boot state, warranty bit 0.</p></div><label class="switch"><input type="checkbox" data-key="spoof_cmdline_or_bootconfig"><span></span></label></div>
+      <div class="switch-row"><div><p class="row-title">Hide sus mounts (non-su)</p><p class="row-sub">Stops zygote caching sus mounts.</p></div><label class="switch"><input type="checkbox" data-key="hide_sus_mnts_for_non_su_procs"><span></span></label></div>
+      <div class="switch-row"><div><p class="row-title">AVC log spoof</p><p class="row-sub">Rewrites su domain in SELinux denials.</p></div><label class="switch"><input type="checkbox" data-key="enable_avc_log_spoofing"><span></span></label></div>
+      <div class="switch-row"><div><p class="row-title">Kernel log</p><p class="row-sub">SUSFS verbose logging (off = quieter).</p></div><label class="switch"><input type="checkbox" data-key="kernel_log"><span></span></label></div>
+    </div>
+
+    <p class="section-label">Rules</p>
+    <div class="rows">
+      <div class="switch-row"><div><p class="row-title">Hide paths</p><p class="row-sub">add_sus_path rules file.</p></div><label class="switch"><input type="checkbox" data-key="hide_paths"><span></span></label></div>
+      <div class="switch-row"><div><p class="row-title">Hide path loops</p><p class="row-sub">add_sus_path_loop rules file.</p></div><label class="switch"><input type="checkbox" data-key="hide_path_loop"><span></span></label></div>
+      <div class="switch-row"><div><p class="row-title">Hide maps</p><p class="row-sub">add_sus_map rules file (late stage).</p></div><label class="switch"><input type="checkbox" data-key="hide_maps"><span></span></label></div>
+      <div class="switch-row"><div><p class="row-title">Spoof kstat</p><p class="row-sub">add_sus_kstat rules file.</p></div><label class="switch"><input type="checkbox" data-key="spoof_kstat"><span></span></label></div>
+      <div class="switch-row"><div><p class="row-title">Open redirect</p><p class="row-sub">add_open_redirect rules file.</p></div><label class="switch"><input type="checkbox" data-key="open_redirect"><span></span></label></div>
+      <div class="switch-row"><div><p class="row-title">Priority UID filter</p><p class="row-sub">UID whitelist via rules file.</p></div><label class="switch"><input type="checkbox" data-key="priority_uid"><span></span></label></div>
+    </div>
+
+    <p class="section-label">Sweeps</p>
+    <div class="rows">
+      <div class="switch-row"><div><p class="row-title">Hide custom ROM traces</p><p class="row-sub">Maps known ROM fingerprints late.</p></div><label class="switch"><input type="checkbox" data-key="hide_custom_rom"><span></span></label></div>
+      <div class="switch-row"><div><p class="row-title">Hide debug props</p><p class="row-sub">ro.debuggable 0, ro.secure 1.</p></div><label class="switch"><input type="checkbox" data-key="hide_debug_props"><span></span></label></div>
+      <div class="switch-row"><div><p class="row-title">Hide suspicious pty</p><p class="row-sub">/dev/pts/0-5 loop hiding.</p></div><label class="switch"><input type="checkbox" data-key="hide_suspicious_pty"><span></span></label></div>
+      <div class="switch-row"><div><p class="row-title">Hide all apps (uid 10000+)</p><p class="row-sub">Priority filter over packages.list.</p></div><label class="switch"><input type="checkbox" data-key="hide_all_apps_uid"><span></span></label></div>
+    </div>
+
+    <p class="section-label">Settings</p>
+    <div class="rows">
+      <div class="switch-row"><div><p class="row-title">Developer options</p></div><label class="switch"><input type="checkbox" data-key="developer_options"><span></span></label></div>
+      <div class="switch-row"><div><p class="row-title">USB debugging</p></div><label class="switch"><input type="checkbox" data-key="usb_debugging"><span></span></label></div>
+      <div class="switch-row"><div><p class="row-title">Wireless debugging</p></div><label class="switch"><input type="checkbox" data-key="wireless_debugging"><span></span></label></div>
+    </div>
+
+    <p class="section-label">Rule files</p>
+    <div id="rule-files"></div>
+
+    <p class="section-label">Shield</p>
+    <div class="rows">
+      <div class="switch-row"><div><p class="row-title">Shield enabled</p><p class="row-sub">Self-heals this module; neutralizes bully modules only.</p></div><label class="switch"><input type="checkbox" data-key="shield_enabled"><span></span></label></div>
+      <div class="row" id="shield-status"><span class="row-key">Shield log</span><span class="row-val mono" id="shield-log">-</span></div>
+    </div>
+
+    <p class="section-label">Version</p>
+    <div class="rows">
+      <div class="row"><span class="row-key">Installed</span><span class="row-val mono">v1.0.0</span></div>
+      <div class="row"><span class="row-key">Guard</span><span class="row-val mono" id="about-guard">managed by FujiSU manager</span></div>
+    </div>
+
+    <p class="hint" style="padding:0 20px 24px;">Changes apply at the next boot, or immediately via the module Action (re-apply rules).</p>
+  </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

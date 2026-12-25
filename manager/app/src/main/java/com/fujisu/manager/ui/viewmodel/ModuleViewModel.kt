@@ -15,6 +15,7 @@ import com.fujisu.manager.ui.util.getModuleSize
 import com.fujisu.manager.ui.util.listModules
 import com.fujisu.manager.ui.util.zygiskRequired
 import com.fujisu.manager.ui.util.isZygiskImpl
+import com.topjohnwu.superuser.ShellUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -54,6 +55,9 @@ class ModuleViewModel : ViewModel() {
         val isZygisk: Boolean,
         // preinit state for the next boot: "", "ok", "no_space", "error" or "bootloop"
         val preinit: String = "",
+        // Optional dynamic status line written by a module's engine
+        // (<moddir>/fujisu_status, "a|b|c|d" segments). Rendered with symbols.
+        val statusLine: String? = null,
     )
 
     data class ModuleUpdateInfo(
@@ -130,6 +134,24 @@ class ModuleViewModel : ViewModel() {
                     Log.i(TAG, "result: $result")
 
                     val array = JSONArray(result)
+
+                    // One pass: collect dynamic status lines (fujisu_status) per module.
+                    val statusLines = runCatching {
+                        val out = ShellUtils.fastCmd(
+                            "for d in /data/adb/modules/*; do " +
+                                "s=\$d/fujisu_status; " +
+                                "[ -f \"\$s\" ] && { printf '%s=' \"\${d##*/}\"; head -n 1 \"\$s\"; }; " +
+                                "done"
+                        )
+                        out.lineSequence()
+                            .mapNotNull { line ->
+                                val idx = line.indexOf('=')
+                                if (idx > 0) line.substring(0, idx) to line.substring(idx + 1)
+                                else null
+                            }
+                            .toMap()
+                    }.getOrDefault(emptyMap())
+
                     modules = (0 until array.length())
                         .asSequence()
                         .map { array.getJSONObject(it) }
@@ -166,7 +188,8 @@ class ModuleViewModel : ViewModel() {
                                 obj.optString("webuiIcon").takeIf { it.isNotBlank() },
                                 obj.optString("donate"),
                                 isZygisk,
-                                obj.optString("preinit")
+                                obj.optString("preinit"),
+                                statusLines[id]?.takeIf { it.isNotBlank() }
                             )
                         }.toList()
                     isNeedRefresh = false
