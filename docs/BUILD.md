@@ -49,8 +49,8 @@ The FujiSU release certificate is **already the kernel default** — `kernel/Kbu
 (alias `fujisu`, 4096-bit RSA, valid 30 years from 2026-12-21):
 
 ```
-FUJISU_MANAGER_SIZE := 0x58c          # 1420-byte DER certificate
-FUJISU_MANAGER_HASH := 77d146872bf145a61e3fb9bffd4ed7f37cfa0adf2f50d4ed7af6e9a68dc7fffa
+FUJISU_MANAGER_SIZE := 0x388          # 904-byte DER certificate
+FUJISU_MANAGER_HASH := 2b4a9459e9a87f8b816f64858fff31c3307993e2834fe21af6eeb961687cdff0
 ```
 
 Kernels built from this tree therefore **only trust the official FujiSU-signed manager**

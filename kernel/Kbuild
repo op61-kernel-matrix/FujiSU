@@ -186,14 +186,15 @@ KSU_NEW_DCACHE_FLUSH := $(shell grep -q __flush_dcache_area $(srctree)/arch/arm6
 $(info -- FujiSU new DCACHE flush: $(KSU_NEW_DCACHE_FLUSH))
 
 # FujiSU manager signing certificate (fujisu-release.jks, alias "fujisu",
-# CN=FujiSU OU=NostalgicSU O=NostalgicSU). Generated 2026-12-21, valid 30 years.
-# The kernel rejects any manager APK not signed with this certificate.
+# CN=FujiSU OU=NostalgicSU O=NostalgicSU). Regenerated 2026-12-26 after keystore
+# rotation, valid 30 years. The kernel rejects any manager APK not signed
+# with this certificate.
 ifndef FUJISU_MANAGER_SIZE
-FUJISU_MANAGER_SIZE := 0x58c
+FUJISU_MANAGER_SIZE := 0x388
 endif
 
 ifndef FUJISU_MANAGER_HASH
-FUJISU_MANAGER_HASH := 77d146872bf145a61e3fb9bffd4ed7f37cfa0adf2f50d4ed7af6e9a68dc7fffa
+FUJISU_MANAGER_HASH := 2b4a9459e9a87f8b816f64858fff31c3307993e2834fe21af6eeb961687cdff0
 endif
 
 # The FujiSU manager package; override at build time if you use a spoofed build.
