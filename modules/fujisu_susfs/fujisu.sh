@@ -129,21 +129,31 @@ write_status() {
     printf '%s|%s|%s|%s|%s\n' "$state" "$mode" "$kmi" "$susfs_seg" "$shield" > "$STATUS_FILE.tmp" 2>/dev/null \
         && mv -f "$STATUS_FILE.tmp" "$STATUS_FILE" 2>/dev/null
 
-    rel=$(uname -r 2>/dev/null)
+    # Engine line for the module card, matching the guard-module layout:
+    #   ✅ Active | ⚡ early load | 🐧 android14-6.1 | 🔒 SUSFS v2.4.0
+    case "$state" in
+        Active)  state_icon="✅" ;;
+        Error)   state_icon="❌" ;;
+        *)       state_icon="⏸️" ;;
+    esac
+    case "$mode" in
+        *preload*) mode_icon="📥" ;;
+        *builtin*) mode_icon="🏗️" ;;
+        *late*)   mode_icon="🔌" ;;
+        *self-load*)
+            # our own loader got it in at post-fs-data: that is the fast path
+            mode="early load"; mode_icon="⚡" ;;
+        *early*)  mode_icon="⚡" ;;
+        *)        mode_icon="⏳" ;;
+    esac
     if guard_active; then
-        desc="FujiSU SUSFS active | ${ver} | kernel ${rel:-unknown}"
-        case "$mode" in
-            guard\ self-load*) desc="loaded FujiSU guard ($kmi) | kernel ${rel:-unknown}" ;;
-            guard\ preloaded*) desc="guard preloaded by manager | kernel ${rel:-unknown}" ;;
-            builtin\ susfs*)   desc="built-in SUSFS kernel | kernel ${rel:-unknown}" ;;
-        esac
+        ver=$(susfs_version); [ -n "$ver" ] || ver="v?"
+        susfs_seg="🔒 SUSFS $ver"
     else
-        desc="standby - guard not loaded | kernel ${rel:-unknown}"
-        case "$state" in
-            Error) desc="ERROR: $mode | kernel ${rel:-unknown}" ;;
-        esac
+        susfs_seg="🔒 SUSFS off"
     fi
-    [ "$shield" = "shield on" ] && desc="$desc | shielded"
+    desc="$state_icon $state | $mode_icon $mode | 🐧 $kmi | $susfs_seg"
+    [ "$shield" = "shield on" ] && desc="$desc | 🛡️ shielded"
     # '#' is the sed delimiter: the text contains '-' but never '#' or '&'.
     sed -i "s#^description=.*#description=$desc#" "$MODDIR/module.prop" 2>/dev/null || true
 }
