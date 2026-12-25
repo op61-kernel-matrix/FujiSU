@@ -64,7 +64,7 @@
  *
  * ---- the namespace that matters, and why identity is remembered as well
  *
- * FujiSU mounts module content into the ZYGOTE's mount namespace, because that
+ * KernelSU mounts module content into the ZYGOTE's mount namespace, because that
  * is the namespace every app is forked into.  The same filesystem is therefore a
  * different mount OBJECT there, with an id of its own - measured on this device:
  * /data/adb/modules/meta-overlayfs/mnt is id 2000000000 in the init namespace and
@@ -94,7 +94,7 @@
  *     fdinfo/statx keep naming a mount line the caller can still see.
  *
  * Known blind spots of the scan:
- *   - overlayfs mounts that FujiSU places on /system have d_path "/system"
+ *   - overlayfs mounts that KernelSU places on /system have d_path "/system"
  *     and mnt_devname "overlay", so they are NOT recognised; only intercepting
  *     vfs_create_mount()/clone_mnt() by su domain (upstream's group (1)) would
  *     catch those;
@@ -147,6 +147,8 @@
 #include "susfs_abi.h"
 #include "susfs_log.h"
 #include "sus_mount.h"
+#include "susfs_mount_fp.h"
+#include "susfs_mount_mnt.h"
 #include "sus_path.h"
 #include "susfs_control.h"
 #include "susfs_helpers.h"
@@ -156,6 +158,7 @@
 #include "sus_mount_policy.h"
 #include "sus_mount_view.h"
 #include "sus_mount_prefix.h"
+#include "susfs_priority_uid.h"
 
 /* F keeps the rescan counter and the sysfs truncation reserve; the records are in D. */
 #define SUS_MOUNT_KEEP_TRUNC_RESERVE (SUS_MOUNT_KEEP_LEN + 64)
@@ -201,7 +204,7 @@ static unsigned long param_min_mnt_id = DEFAULT_KSU_MNT_ID;
 module_param_named(min_mnt_id, param_min_mnt_id, ulong, 0644);
 
 /* SELinux context of the su/ksu domain, resolved to a sid at init.  Keep in sync
- * with susfs_avc_spoof.c's avc_su_ctx ("u:r:ksu:s0", the SukiSU variant; stock FujiSU
+ * with susfs_avc_spoof.c's avc_su_ctx ("u:r:ksu:s0", the variant this tree targets; stock su
  * is "u:r:su:s0", override with susfs_guard_lkm.su_ctx=u:r:su:s0). */
 static char param_su_ctx[128] = "u:r:ksu:s0";
 module_param_string(su_ctx, param_su_ctx, sizeof(param_su_ctx), 0644);
@@ -221,9 +224,9 @@ static u32 su_sid;
  *     exactly what we want (and what keeps the umount path WARN-free).
  * 6.18 replaced the ida with the `mnt_id_xa` xarray and that free with
  * `__xa_erase`, so there the three names are mnt_id_xa / __xa_alloc / __xa_erase.
- * None of them is exported to modules: each is looked up in kallsyms and, when
- * that fails, taken from the loader's own externs below (the same names the
- * build-time System.map gate checks), with the two sources cross-checked at init.
+ * None of them is exported to modules: each is looked up in kallsyms;
+ * __xa_alloc/__xa_erase also fall back to the loader's externs below, while
+ * mnt_id_xa is kallsyms-only so a missing name cannot fail the load.
  * Unlike ida_free(), the erase IS called from this file - by
  * sus_mount_ida_release(): an id that was allocated and not used, or the id a
  * mount used to own, has to go back to the allocator it came from.
@@ -237,7 +240,6 @@ static void *(*pfn_xa_erase)(struct xarray *xa, unsigned long index);
 static const char *sus_mount_xa_obj_src = "none";
 static const char *sus_mount_xa_alloc_src = "none";
 static const char *sus_mount_xa_erase_src = "none";
-extern struct xarray mnt_id_xa;
 extern int __xa_alloc(struct xarray *xa, u32 *id, void *entry,
                       struct xa_limit limit, gfp_t gfp);
 extern void *__xa_erase(struct xarray *xa, unsigned long index);
@@ -261,6 +263,11 @@ static bool sus_mount_ida_ready(void)
  * list is not guaranteed to carry it for modules, so it is resolved from kallsyms like
  * the other optional symbols this LKM uses. */
 static void (*pfn_security_cred_getsecid)(const struct cred *cred, u32 *secid);
+/* KernelSU's own predicate: true = this uid's process is an app whose view
+ * should be umounted/hidden.  It is the module-symbol source of upstream's
+ * TIF_PROC_UMOUNTED, so using it keeps the app set identical to KernelSU's
+ * instead of a uid-range approximation. */
+static bool (*pfn_ksu_uid_should_umount)(uid_t uid);
 static char *(*pfn_d_path)(const struct path *path, char *buf, int buflen);
 
 /* __nocfi on every function that reaches a resolved kernel symbol through a function
@@ -428,6 +435,17 @@ static int sus_mount_shown_id(struct mount *mnt)
 /* Defined with the scan helpers further down; the identity test needs it here. */
 static bool sus_mount_path_is_ours(const char *s);
 
+static __nocfi bool sus_mount_uid_app(uid_t uid)
+{
+    /* root/system uids are never in upstream's zygote-marked app set; the
+     * KernelSU predicate alone would flag uid 0 (not in the allowlist). */
+    if (uid % 100000 < 10000)
+        return false;
+    if (pfn_ksu_uid_should_umount)
+        return pfn_ksu_uid_should_umount(uid);
+    return true;
+}
+
 static atomic_t n_ident_hits = ATOMIC_INIT(0);		/* hidden by identity, not by id */
 static atomic_t n_ident_learned = ATOMIC_INIT(0);	/* ids learned while hiding */
 static atomic_t n_sb_down = ATOMIC_INIT(0);		/* superblocks seen shut down */
@@ -443,9 +461,15 @@ static atomic_t n_dbg_logged = ATOMIC_INIT(0);
  * device number is handed back (free_anon_bdev()/blkdev_put() happen in
  * kill_anon_super()/kill_block_super() after this returns), so a record cannot
  * survive into the window where a new filesystem holds the same s_dev. */
-static int sus_mount_sb_down_pre(struct kprobe *kp, struct pt_regs *regs)
+/* Consumer form (susfs_hooks.h): the centre installs generic_shutdown_super as an
+ * inline entry stub, which runs in the unmounting task's context - the same call the
+ * kprobe used to see, without the kprobe's "no sleep" limit. */
+static bool sb_down_ok;
+
+static int sus_mount_sb_down_consumer(void *p)
 {
-    struct super_block *sb = (struct super_block *)regs->regs[0];
+    struct susfs_shutdown_ctx *ctx = p;
+    struct super_block *sb = ctx->sb;
 
     atomic_inc(&n_sb_down);
     if (!sb)
@@ -454,12 +478,6 @@ static int sus_mount_sb_down_pre(struct kprobe *kp, struct pt_regs *regs)
     sus_mount_idmap_drop_dev(sb->s_dev);
     return 0;
 }
-
-static struct kprobe kp_sb_down = {
-    .symbol_name = "generic_shutdown_super",
-    .pre_handler = sus_mount_sb_down_pre,
-};
-static bool kp_sb_down_ok;
 
 /* Remember the id -> shown-id pair for a mount we are about to hide, so the
  * fdinfo/statx faces rewrite the very same id the app would otherwise see.  The
@@ -1150,7 +1168,7 @@ static int sus_mount_stat_show(char *buf, const struct kernel_param *kp)
                      sus_mount_idmap_recycled(),
                      sus_mount_idmap_dropped_dev(),
                      sus_mount_idmap_full(),
-                     atomic_read(&n_sb_down), (int)kp_sb_down_ok,
+                     atomic_read(&n_sb_down), (int)sb_down_ok,
                      atomic_read(&n_clone_walks), atomic_read(&n_clone_learned),
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
                      atomic_read(&n_clone_queued), atomic_read(&n_clone_dropped),
@@ -1209,12 +1227,11 @@ static int sus_mount_show_pre(struct kprobe *kp, struct pt_regs *regs)
         return 0;
     sus_mount_note_id(r);
     atomic_inc(&n_ident_hits);
-    regs->pc = regs->regs[30];   /* skip this mount line */
     /* These show_* callbacks return int and x0 still holds seq_file*.
      * seq_read() treats a negative return as a hard error, so a stray high
      * bit here would break the whole read; upstream's equivalent site
      * explicitly returns 0. */
-    regs->regs[0] = 0;
+    susfs_kprobe_skip(regs, 0);  /* skip this mount line */
     return 1;
 }
 
@@ -1255,10 +1272,10 @@ static bool sus_mount_show_armed[SUS_MOUNT_SHOW_N];
  * One test, used by both the enable-time scan and the mount-time hook so the two cannot
  * drift: ours when the source string (mnt_devname) or the mountpoint path starts with one of
  * the PREFIXES below.  Runtime configurable - it used to be a hardcoded "/data/adb/"
- * (FujiSU's module store), which never matched a container (proot/chroot) mounting
+ * (KernelSU's module store), which never matched a container (proot/chroot) mounting
  * tmpfs/proc/sysfs/devpts at, say, /data/local/tmp/ubuntu2/dev (see the command surface
  * below).  Anchored (strncmp), never a substring search: a devname such as
- * "/mnt/media_rw/x/data/adb/y" is not a FujiSU mount, and matching those hid unrelated
+ * "/mnt/media_rw/x/data/adb/y" is not a KernelSU mount, and matching those hid unrelated
  * mounts (measured: a mount whose source was "x/data/adb/y" disappeared for non-su readers).
  * Changing the list rescans the current namespace, so an already-mounted path is picked up
  * without re-enabling (later ones come from the attach_recursive_mnt hook); entries recorded
@@ -1832,7 +1849,7 @@ static int sus_mount_scan_ns(struct mnt_namespace *ns, char *buf, unsigned long 
         /* The iterator already filtered cursors and stale mounts. */
         /* Anything already carrying a KSU-range id: the idempotency guard for a re-enable (a
          * second id for the same mount would leak the first for its lifetime) AND the cover
-         * for FujiSU's own mounts, which this kernel already hands such an id to - measured
+         * for KernelSU's own mounts, which this kernel already hands such an id to - measured
          * on this device: exactly one, the meta-overlayfs loop mount at 2000000000.  Their
          * line is skipped by the id alone, so they need the same "id the app may see" mapping
          * or fdinfo/statx print a number mountinfo no longer lists.  Compares against the
@@ -2024,22 +2041,18 @@ int susfs_sus_mount_init(void)
 
     pfn_security_cred_getsecid =
         (void *)find_kernel_symbol_exact("security_cred_getsecid");
+    pfn_ksu_uid_should_umount = (void *)find_kernel_symbol_exact_any(
+        "ksu_uid_should_umount");
+    if (!pfn_ksu_uid_should_umount)
+        pr_warn("sus_mount: ksu_uid_should_umount not found - falling back to the uid range check\n");
     pfn_d_path = (void *)find_kernel_symbol_exact("d_path");
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 18, 0)
-    void *loader_xa = (void *)&mnt_id_xa;
     void *loader_alloc = (void *)&__xa_alloc;
     void *loader_erase = (void *)&__xa_erase;
 
     sus_mount_mnt_id_xa = (struct xarray *)find_kernel_symbol_exact("mnt_id_xa");
-    if (sus_mount_mnt_id_xa) {
+    if (sus_mount_mnt_id_xa)
         sus_mount_xa_obj_src = "kallsyms";
-        if (loader_xa && loader_xa != (void *)sus_mount_mnt_id_xa)
-            pr_warn("sus_mount: mnt_id_xa: kallsyms %px != loader %px\n",
-                    sus_mount_mnt_id_xa, loader_xa);
-    } else if (loader_xa) {
-        sus_mount_mnt_id_xa = loader_xa;
-        sus_mount_xa_obj_src = "loader";
-    }
 
     pfn_xa_alloc = (void *)find_kernel_symbol_exact("__xa_alloc");
     if (pfn_xa_alloc) {
@@ -2085,7 +2098,7 @@ int susfs_sus_mount_init(void)
         param_min_mnt_id = DEFAULT_KSU_MNT_ID;
     }
 
-    SUSFS_LOGI("sus_mount: su ctx \"%s\" -> sid %u (stock FujiSU uses \"u:r:su:s0\", override with susfs_guard_lkm.su_ctx)\n",
+    SUSFS_LOGI("sus_mount: su ctx \"%s\" -> sid %u (stock KernelSU uses \"u:r:su:s0\", override with susfs_guard_lkm.su_ctx)\n",
             param_su_ctx, su_sid);
     if (!pfn_security_cred_getsecid)
         pr_warn("sus_mount: security_cred_getsecid not found - no su-domain gating, KSU mounts will be hidden from EVERY process including su\n");
@@ -2097,7 +2110,7 @@ int susfs_sus_mount_init(void)
     SUSFS_LOGI("sus_mount: 6.18 mount-id allocator: mnt_id_xa via %s, __xa_alloc via %s, __xa_erase via %s\n",
             sus_mount_xa_obj_src, sus_mount_xa_alloc_src, sus_mount_xa_erase_src);
     if (!sus_mount_mnt_id_xa)
-        pr_warn("sus_mount: mnt_id_xa not supplied (neither kallsyms nor the loader has the name) - KSU mounts will NOT be marked, threshold stays false (feature does nothing)\n");
+        pr_warn("sus_mount: mnt_id_xa not found in kallsyms - KSU mounts will NOT be marked, threshold stays false (feature does nothing)\n");
     if (!pfn_xa_alloc)
         pr_warn("sus_mount: __xa_alloc not supplied - KSU mounts will NOT be marked, threshold stays false (feature does nothing)\n");
     if (!pfn_xa_erase)
@@ -2126,7 +2139,7 @@ int susfs_sus_mount_init(void)
     SUSFS_LOGI("sus_mount: disabled by default (enable via CMD_SUSFS_HIDE_SUS_MNTS_FOR_NON_SU_PROCS)\n");
 
     /* Which mounts count as ours, before anything looks at them: the built-in default
-     * is FujiSU's module store.  The list is runtime configurable (hide_mounts /
+     * is KernelSU's module store.  The list is runtime configurable (hide_mounts /
      * /proc/susfs_hide_mounts) - a container at /data/local/tmp/ubuntu2 needs its own
      * prefix to be hidden at all. */
     {
@@ -2165,6 +2178,14 @@ int susfs_sus_mount_init(void)
                     mount_keep_pending, rc);
     }
     mutex_unlock(&sus_mount_keep_param_lock);
+
+    /* Syscall face: the __lookup_mnt equivalent (path entries + mount entries).
+     * Not fatal - the show hooks above already hide the mount lines. */
+    if (susfs_mount_fp_init())
+        pr_warn("sus_mount: syscall face not armed (show hooks still hide the lines)\n");
+    /* Path-resolution face (lookup inline, FP fallback), independent of sus_path. */
+    if (susfs_mount_mnt_init())
+        pr_warn("sus_mount: path-resolution face not armed\n");
     return 0;
 }
 
@@ -2195,11 +2216,10 @@ static struct susfs_hook sm_statx_do_hook = {
     .target = SUSFS_HOOK_TARGET_DO_STATX,
     .probes = &sm_statx_do_probe, .nprobes = 1,
 };
-static const struct susfs_hook_probe sm_sb_down_probe = { .kp = &kp_sb_down };
 static struct susfs_hook sm_sb_down_hook = {
     .owner = "sus_mount", .name = "generic_shutdown_super",
     .target = SUSFS_HOOK_TARGET_GENERIC_SHUTDOWN_SUPER,
-    .probes = &sm_sb_down_probe, .nprobes = 1,
+    .pre = sus_mount_sb_down_consumer,
 };
 static const struct susfs_hook_probe sm_clone_ns_probe = { .kr = &kr_clone_ns };
 static struct susfs_hook sm_clone_ns_hook = {
@@ -2247,9 +2267,9 @@ static void sus_mount_unregister(void)
         susfs_hook_unregister(&sm_statx_do_hook);
         kr_statx_do_ok = false;
     }
-    if (kp_sb_down_ok) {
+    if (sb_down_ok) {
         susfs_hook_unregister(&sm_sb_down_hook);
-        kp_sb_down_ok = false;
+        sb_down_ok = false;
     }
     if (kr_clone_ns_ok) {
         susfs_hook_unregister(&sm_clone_ns_hook);
@@ -2263,8 +2283,61 @@ static void sus_mount_unregister(void)
     mutex_unlock(&sus_mount_ctl_lock);
 }
 
+bool sus_mount_hide_active(void)
+{
+    return mount_registered;
+}
+
+/* Path layer (sus_path lookup consumer): is this inode's mount one of ours,
+ * and is the caller an app?  Same gates as upstream's __lookup_mnt spoof -
+ * only an enabled SUS_MOUNT and only non-su processes.  The decision is made
+ * after the real lookup returned, so the cost is the original lookup's.
+ *
+ * Learning: a mount that is not marked yet is still hidden when the accessed
+ * path lies under a hidden prefix, and its identity is remembered on the spot
+ * (the same identity table the namespace scans fill), so later lookups of that
+ * mount are hidden without the id allocator having touched it. */
+bool sus_mount_path_hidden(const struct path *path)
+{
+    struct mount *r;
+    char *buf;
+    const char *p;
+    bool hidden;
+
+    if (!path || !path->mnt || !mount_registered)
+        return false;
+    if (!sus_mount_uid_app(__kuid_val(current_uid())))
+        return false;
+    r = real_mount(path->mnt);
+    if (sus_mount_ident_match(r))
+        return true;
+    if ((unsigned int)r->mnt_id >= SUS_MOUNT_KSU_ID_MIN)
+        return true;
+    if (!sus_mount_prefix_count())
+        return false;
+    buf = kmalloc(PATH_MAX, GFP_KERNEL);
+    if (!buf)
+        return false;
+    /* Match the mount's SOURCE path, not the accessed path: a bind mount of
+     * /data/adb/modules/... onto /aped/<...> (zygisk's dex2oat binds are the
+     * live example) has its root dentry in /data/adb, while the accessed path
+     * is nowhere near it.  The root dentry's d_path is exactly that source. */
+    {
+        struct path root = { .mnt = path->mnt, .dentry = path->mnt->mnt_root };
+
+        p = sus_mount_d_path(&root, buf, PATH_MAX);
+    }
+    hidden = !IS_ERR(p) && p && sus_mount_prefix_match(p);
+    if (hidden)
+        sus_mount_ident_add(r, 0);
+    kfree(buf);
+    return hidden;
+}
+
 void susfs_sus_mount_exit(void)
 {
+    susfs_mount_mnt_exit();
+    susfs_mount_fp_exit();
     if (sus_mount_keep_entry) {
         proc_remove(sus_mount_keep_entry);
         sus_mount_keep_entry = NULL;
@@ -2355,7 +2428,7 @@ static int sus_mount_register(void)
         pr_warn("sus_mount: hook_register(generic_shutdown_super) failed %d - records are NOT dropped when their filesystem is unmounted, a reused s_dev can match an unrelated mount\n",
                 rc);
     } else {
-        kp_sb_down_ok = true;
+        sb_down_ok = true;
     }
     /* Optional as well: without it a namespace copied after the enable keeps
      * working for the mount TABLE (identity hides the lines) but fdinfo/statx stay

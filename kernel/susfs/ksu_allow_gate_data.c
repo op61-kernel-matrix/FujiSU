@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
 /*
- * ksu_allow_gate_data.c - FujiSU allow-predicate state (D layer)
+ * ksu_allow_gate_data.c - KernelSU allow-predicate state (D layer)
  */
 
 #include <linux/kernel.h>
@@ -8,12 +8,12 @@
 
 #include "ksu_allow_gate_data.h"
 
-/* 0 = no source resolved (strict fallback), 1 = FujiSU's predicate.  See the
+/* 0 = no source resolved (strict fallback), 1 = KernelSU's predicate.  See the
  * header. */
 int susfs_ksu_allow_kind;
 
 /* Whether the control nodes actually carry the ksu_file label, i.e. whether the
- * FujiSU set may be let through the gate at all.  Written once by
+ * KernelSU set may be let through the gate at all.  Written once by
  * susfs_relabel_control_nodes(), read by every caller; see ksu_allow_gate.h for
  * why an unrelabelled node has to stay root-only. */
 bool susfs_control_relabelled;

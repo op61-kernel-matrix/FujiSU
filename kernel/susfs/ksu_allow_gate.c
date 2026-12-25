@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
- * ksu_allow_gate.c - resolve FujiSU's allow predicate once, at load, and hand it to the layers.
+ * ksu_allow_gate.c - resolve KernelSU's allow predicate once, at load, and hand it to the layers.
  *
  * The address is resolved by NAME through kallsyms (kernel/symbol_resolver.c), the same way
  * ksu_umount_gate.c does it and for the same two reasons: a weak import is emitted as a GOT entry
  * that arm64's module relocator cannot handle (the module then refuses to load at all), and
  * resolving by name answers the environment question directly - the symbol is there or it is not.
  *
- * Two spellings are tried.  The SukiSU build on the test device exports the compiler-prefixed
- * __ksu_is_allow_uid_for_current; another fork may have it without the prefix.  A FujiSU loaded
+ * Two spellings are tried.  The su build on the test device exports the compiler-prefixed
+ * __ksu_is_allow_uid_for_current; another fork may have it without the prefix.  A KernelSU loaded
  * after this module is not noticed until this module is reloaded, and one that is UNLOADED leaves
  * the saved address dangling - both are the same residual ksu_umount_gate.c already documents,
  * nothing here holds a module reference.
@@ -81,13 +81,13 @@ int susfs_ksu_allow_gate_init(void)
 			pr_warn("susfs_guard_lkm: neither %s nor %s is in kallsyms - the privileged-view predicate falls back to uid == 0, so a su-granted app and the manager app are NOT covered here.\n",
 				ksu_allow_symbols[0], ksu_allow_symbols[1]);
 		else
-			SUSFS_LOGI("ksu_allow_gate: no FujiSU predicate here, and nothing to ask it: the control surface is root-only on this kernel\n");
+			SUSFS_LOGI("ksu_allow_gate: no KernelSU predicate here, and nothing to ask it: the control surface is root-only on this kernel\n");
 		return 0;
 	}
 
 	ksu_allow_fn = (bool (*)(uid_t))addr;
 	WRITE_ONCE(susfs_ksu_allow_kind, 1);	/* only now is there something to ask */
-	SUSFS_LOGI("ksu_allow_gate: resolved %s at %px - the privileged-view predicate now answers FujiSU\n",
+	SUSFS_LOGI("ksu_allow_gate: resolved %s at %px - the privileged-view predicate now answers KernelSU\n",
 		   used, (void *)addr);
 	return 0;
 }

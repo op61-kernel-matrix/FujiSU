@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
- * susfs_avc_spoof.c - hide the FujiSU su domain from SELinux AVC audit logs
+ * susfs_avc_spoof.c - hide the KernelSU su domain from SELinux AVC audit logs
  * (SUSFS AVC_LOG_SPOOFING), LKM port.  This file is the F layer: it owns the
  * hook object, the /proc interface and the supercall, and drives the policy
  * layer for arm/disarm.  The decision itself lives in susfs_avc_policy.c, the

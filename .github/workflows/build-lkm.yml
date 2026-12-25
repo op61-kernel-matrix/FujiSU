@@ -55,3 +55,6 @@ jobs:
     uses: ./.github/workflows/ddk-lkm-susfs.yml
     with:
       kmi: ${{ matrix.kmi }}
+
+  build-susfs-insmod:
+    uses: ./.github/workflows/ddk-lkm-susfs-insmod.yml

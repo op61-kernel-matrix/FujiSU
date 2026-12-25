@@ -16,7 +16,7 @@
 #include "susfs_enable_log.h"
 #include "susfs_log.h"
 #include "ksu_umount_gate.h"
-#include "ksu_allow_gate.h"	/* FujiSU's allow predicate: the control-node gate */
+#include "ksu_allow_gate.h"	/* KernelSU's allow predicate: the control-node gate */
 #include "btf_layout.h"		/* the SELinux inode_security_struct.sid offset, by BTF */
 #include "lsm_hook.h"
 #include "spoof_cmdline.h"
@@ -24,12 +24,14 @@
 #include "sus_mount.h"
 #include "sus_path.h"
 #include "susfs_avc_spoof.h"
+#include "susfs_selinux_hide.h"
 #include "susfs_control.h"
 #include "susfs_core.h"
 #include "susfs_create_gate.h"
 #include "susfs_dirent.h"
 #include "susfs_hide_syms.h"
 #include "susfs_kstat.h"
+#include "susfs_priority_uid.h"
 #include "susfs_open_redirect.h"
 #include "susfs_supercall.h"
 #include "susfs_uname.h"
@@ -65,7 +67,7 @@ void susfs_self_hide_nodes(void)
 {
     int i;
 
-    if (!susfs_expose_proc)
+    if (!susfs_expose_proc || sus_path_no_extra())
         return;
 
     for (i = 0; i < susfs_self_hide_paths_count; i++) {
@@ -98,6 +100,7 @@ enum susfs_layer_id {
     SUSFS_L_KSU_UMOUNT_GATE,
     SUSFS_L_KSU_ALLOW_GATE,
     SUSFS_L_LSM_HOOK,
+    SUSFS_L_SELINUX_HIDE,
     SUSFS_L_SUS_PATH,
     SUSFS_L_CREATE_GATE,
     SUSFS_L_OPATH,
@@ -110,6 +113,7 @@ enum susfs_layer_id {
     SUSFS_L_OPEN_REDIRECT,
     SUSFS_L_ENABLE_LOG,
     SUSFS_L_AVC_SPOOF,
+    SUSFS_L_PRIORITY,
     SUSFS_L_SUPERCALL,
     SUSFS_L_HIDE_SYMS,
     SUSFS_L_COUNT,
@@ -131,10 +135,10 @@ static struct susfs_layer {
      * there is no exit: only the pointer is cached, the entries are restored by their owner. */
     { "fp_hook",	susfs_fp_init,			NULL,			false, -1 },
     { "hooks",		susfs_hooks_init,		susfs_hooks_exit,		false, -1 },
-    /* NOT fatal: this layer only decides whether FujiSU's predicate was found at load.
+    /* NOT fatal: this layer only decides whether KernelSU's predicate was found at load.
      * When it was not, the gates answer the pre-#34 way and every other layer still works - so a
      * failure here is a degradation, not a reason to refuse the module.  Skipping this init entirely
-     * (fail_layer=2) is safe for the same reason: the flag it sets defaults to the pre-#34 answer. */
+     * (fail_layer=3) is safe for the same reason: the flag it sets defaults to the pre-#34 answer. */
     { "ksu_umount_gate", susfs_ksu_umount_gate_init,	NULL,			false, -1 },
     { "ksu_allow_gate",	susfs_ksu_allow_gate_init,	NULL,			false, -1 },
     /* FATAL: every LSM layer below (sus_path first) inserts through this file's table hooks.
@@ -142,6 +146,11 @@ static struct susfs_layer {
      * "loaded but inert" shape fp_hook is fatal for.  ksu_lsm_hook_init() itself only
      * reports; the refusal lives here, where a failure can fail the load. */
     { "lsm_hook",	layer_lsm_hook_init,		ksu_lsm_hook_exit,	false, -1 },
+    /* After lsm_hook, which owns the security_hook_heads replacement helpers.
+     * NOT fatal: without it app writes of su contexts keep answering the
+     * pre-layer way (EINVAL/denied), which is a visible failure, not a broken
+     * module. */
+    { "selinux_hide",	susfs_selinux_hide_init,	susfs_selinux_hide_exit, false, -1 },
     { "sus_path",	sus_path_init,			sus_path_exit,		false, SUSFS_FEAT_SUS_PATH },
     /* After sus_path, whose rule table and per-caller gate it asks.  NOT fatal: when it
      * cannot arm, the create family keeps answering the kernel's own way (EEXIST for a
@@ -164,20 +173,24 @@ static struct susfs_layer {
     { "open_redirect",	susfs_open_redirect_init,	susfs_open_redirect_exit, false, SUSFS_FEAT_OPEN_REDIRECT },
     { "enable_log",	susfs_enable_log_init,		susfs_enable_log_exit,	false, SUSFS_FEAT_ENABLE_LOG },
     { "avc_spoof",	susfs_avc_spoof_init,		susfs_avc_spoof_exit,	false, SUSFS_FEAT_AVC_SPOOF },
+    /* Independent of the mount/kstat layers: four syscall wrappers + one RCU
+     * bitmap.  NOT fatal: without it those syscalls answer the kernel's way. */
+    { "priority",	susfs_priority_init,		susfs_priority_exit,	false, SUSFS_FEAT_PRIORITY_UID_FILTER },
     { "supercall",	susfs_supercall_init,		susfs_supercall_exit,	false, -1 },
     { "hide_syms",	susfs_hide_syms_init,		susfs_hide_syms_exit,	false, SUSFS_FEAT_HIDE_SYMS },
 };
 
 /* Diagnostic: make one layer's init fail, by 1-based index, to exercise the rollback path
  * on the device - a `fatal` layer failing must leave the load with nothing armed.
- * `fail_layer=2` skips the ksu_umount_gate init WITHOUT failing the load (that layer is not fatal),
+ * `fail_layer=3` skips the ksu_umount_gate init WITHOUT failing the load (that layer is not fatal),
  * which is safe only because its flag defaults to the pre-#34 answer - see ksu_umount_gate.c.
  *
  * Index map (keep this list and the fail_layer= references in tools/verify-gki.sh and the layer
  * comments in sync whenever a layer is inserted):
- *   1 fp_hook   2 ksu_umount_gate  3 ksu_allow_gate  4 lsm_hook   5 sus_path
- *   6 create_gate  7 opath  8 dirent  9 uname  10 kstat  11 sus_map  12 sus_mount
- *   13 cmdline  14 open_redirect  15 enable_log  16 avc_spoof  17 supercall  18 hide_syms
+ *   1 fp_hook   2 hooks  3 ksu_umount_gate  4 ksu_allow_gate  5 lsm_hook  6 selinux_hide
+ *   7 sus_path  8 create_gate  9 opath  10 dirent  11 uname  12 kstat  13 sus_map
+ *   14 sus_mount  15 cmdline  16 open_redirect  17 enable_log  18 avc_spoof
+ *   19 priority  20 supercall  21 hide_syms
  */
 static int fail_layer;
 module_param_named(fail_layer, fail_layer, int, 0644);
@@ -210,6 +223,7 @@ static const struct {
     { SUSFS_L_KSU_UMOUNT_GATE, false },
     { SUSFS_L_KSU_ALLOW_GATE, false },
     { SUSFS_L_LSM_HOOK, true },
+    { SUSFS_L_SELINUX_HIDE, false },
     { SUSFS_L_SUS_PATH, true },
     { SUSFS_L_CREATE_GATE, false },
     { SUSFS_L_OPATH, false },
@@ -222,6 +236,7 @@ static const struct {
     { SUSFS_L_OPEN_REDIRECT, false },
     { SUSFS_L_ENABLE_LOG, false },
     { SUSFS_L_AVC_SPOOF, false },
+    { SUSFS_L_PRIORITY, false },
     { SUSFS_L_SUPERCALL, true },
     { SUSFS_L_HIDE_SYMS, false },
 };
@@ -261,6 +276,11 @@ static int susfs_load_layer(int id, bool fatal)
     return 0;
 }
 
+extern void susfs_stub_selftest_init(void);
+extern void __exit susfs_stub_selftest_exit(void);
+extern void susfs_stub_debug_init(void);
+extern void __exit susfs_stub_debug_exit(void);
+
 static int __init susfs_init(void)
 {
     int i;
@@ -276,13 +296,6 @@ static int __init susfs_init(void)
 
     if (ksu_init_symbol_resolver())
         return -ENODATA;
-
-    /* Dead man's switch: refuse loading if in-built SuSFS is present */
-    if (find_kernel_symbol_exact("susfs_is_inode_sus_path") ||
-        find_kernel_symbol_exact("susfs_sus_kstat_spoof_generic_fillattr")) {
-        pr_err("susfs_guard_lkm: in-built SuSFS is already active in kernel; refusing to load\n");
-        return -EEXIST;
-    }
 
     /* Now that kallsyms lookups work, check the addresses themselves: see imports_guard.c. */
     if (susfs_imports_crosscheck())
@@ -307,6 +320,7 @@ static int __init susfs_init(void)
         if (susfs_load_plan[i].id != i) {
             pr_err("susfs_guard_lkm: load plan entry %d names layer %d - refusing to load\n",
                    i, susfs_load_plan[i].id);
+            susfs_hook_engine_exit();
             return -EINVAL;
         }
     }
@@ -317,9 +331,15 @@ static int __init susfs_init(void)
         ret = susfs_load_layer(susfs_load_plan[i].id, susfs_load_plan[i].fatal);
         if (ret) {
             susfs_layers_down(SUSFS_L_COUNT - 1);
+            susfs_hook_engine_exit();
             return ret;
         }
     }
+
+    /* Same-template self-test: installs one stub on a module-local target and checks
+     * allow/deny/restore.  Runs once, never fatal - the real hooks are independent. */
+    susfs_stub_selftest_init();
+    susfs_stub_debug_init();
 
     susfs_hook_map_report();
 
@@ -352,6 +372,8 @@ static int __init susfs_init(void)
 
 static void __exit susfs_exit(void)
 {
+    susfs_stub_debug_exit();
+    susfs_stub_selftest_exit();
     susfs_layers_down((int)ARRAY_SIZE(susfs_layers) - 1);
     susfs_hook_engine_exit();
     SUSFS_LOGI("susfs_guard_lkm: exit\n");
@@ -386,16 +408,16 @@ MODULE_LICENSE("GPL");
  * builds from 5.10 through 6.18.
  *
  * Note this is necessary but NOT sufficient for plain insmod: further symbols we
- * reference are not in the kernel's export table in any of the six supported GKI
- * variants (kallsyms_lookup_name and friends, saved_boot_config, task_work_add, init_mm,
- * __set_fixmap, copy_to_kernel_nofault), so loading without a
+ * reference are not in the kernel's export table in any of the eight supported GKI
+ * variants (kallsyms_lookup_name and friends, task_work_add, init_mm,
+ * __set_fixmap, copy_to_kernel_nofault; saved_boot_config is resolved from the
+ * running kernel's code instead of imported), so loading without a
  * helper still needs those to be resolved at runtime.  The userspace loader
  * (tools/susfs_insmod.c) sidesteps the whole question by rewriting undefined symbols to
- * absolute addresses, exactly as FujiSU's fujisud does - see README. */
+ * absolute addresses, exactly as KernelSU's fujisud does - see README. */
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 13, 0)
 MODULE_IMPORT_NS("VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver");
-MODULE_IMPORT_NS("ANDROID_GKI_VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver");
 #else
 MODULE_IMPORT_NS(VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver);
 #endif
-MODULE_DESCRIPTION("SUSFS guard LKM (susfs_guard_lkm) v2.3.0-gki");
+MODULE_DESCRIPTION("FujiSU SUSFS guard LKM v2.4.0-fujisu (build: nostasukisumanager/FujiSU)");

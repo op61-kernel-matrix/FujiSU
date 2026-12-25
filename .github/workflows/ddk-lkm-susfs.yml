@@ -44,7 +44,16 @@ jobs:
 
           echo "=== Building susfs_guard_lkm.ko for KMI: ${{ inputs.kmi }} ==="
 
-          make -k -C "$KDIR" M="$PWD" ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 modules -j"$(nproc)"
+          # KCFLAGS lands after Kbuild's -flto=thin, so the module objects are not LTO'd and a
+          # crash keeps the frame of the function that actually faulted.  5.10/5.15 use LLVM CFI
+          # (-fsanitize=cfi), which clang refuses without -flto, so only 6.1+ get the flag
+          # (same split as the upstream susfs4ksu-lkm build).
+          LTO_FLAG=""
+          case "${{ inputs.kmi }}" in
+            android12-5.10|android13-5.10|android13-5.15|android14-5.15) ;;
+            *) LTO_FLAG='KCFLAGS=-fno-lto' ;;
+          esac
+          make -k -C "$KDIR" M="$PWD" ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 $LTO_FLAG modules -j"$(nproc)"
 
           echo "=== Build completed ==="
 

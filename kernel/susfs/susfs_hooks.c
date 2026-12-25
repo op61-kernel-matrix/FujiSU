@@ -22,6 +22,7 @@
 #include <linux/kernel.h>
 #include <linux/bits.h>
 #include <linux/dcache.h>
+#include <linux/delay.h>
 #include <linux/fs.h>
 #include <linux/kprobes.h>
 #include <linux/seq_file.h>
@@ -32,6 +33,7 @@
 #include "susfs_fp_hook.h"
 #include "susfs_kprobe.h"
 #include "susfs_log.h"
+#include "sus_path.h"
 #include "patch_memory.h"
 #include "lsm_hook.h"
 #include "hk.h"
@@ -66,19 +68,23 @@ static DEFINE_MUTEX(susfs_hooks_lock);
 
 /* ---- structured target: slow_avc_audit ---- */
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 4, 0)
-typedef void (*avc_fn_t)(u32 ssid, u32 tsid, u16 tclass, u32 requested,
-			 u32 audited, u32 denied, int result, void *a);
-static avc_fn_t avc_orig;
+/* Entry-stub form (see susfs_avc_stub.S): the entry signs its return address and the
+ * audit report is built from the actor fields the caller passed.  The stub keeps the
+ * caller's SP/LR and calls this decision over the saved arguments, so the trampoline's
+ * paciasp is replayed on the original frame.  A C wrapper would sign its own frame
+ * instead (the FPAC class of panic) and could not hand the consumer's field changes back
+ * to the call. */
+extern void susfs_avc_stub(void);
+extern unsigned long susfs_avc_tramp;
 
-static void __visible __nocfi noinline
-avc_wrapper(u32 ssid, u32 tsid, u16 tclass, u32 requested, u32 audited,
-	    u32 denied, int result, void *a)
+/* 6.4 dropped the leading struct selinux_state argument; the two shapes below follow it */
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 4, 0)
+__visible __nocfi noinline int susfs_avc_decide(u64 *r)
 {
 	struct susfs_avc_ctx ctx = {
-		.ssid = ssid, .tsid = tsid, .tclass = tclass,
-		.requested = requested, .audited = audited, .denied = denied,
-		.result = result, .a = a,
+		.ssid = (u32)r[0], .tsid = (u32)r[1], .tclass = (u16)r[2],
+		.requested = (u32)r[3], .audited = (u32)r[4], .denied = (u32)r[5],
+		.result = (int)r[6], .a = (void *)r[7],
 	};
 	unsigned int i;
 	int skip = 0;
@@ -89,11 +95,10 @@ avc_wrapper(u32 ssid, u32 tsid, u16 tclass, u32 requested, u32 audited,
 		if (c && c->pre)
 			skip |= c->pre(&ctx);
 	}
-	if (skip)
-		return;
-	if (avc_orig)
-		avc_orig(ctx.ssid, ctx.tsid, ctx.tclass, ctx.requested,
-			 ctx.audited, ctx.denied, ctx.result, ctx.a);
+	/* write the adjusted fields back so the restore hands them to the call */
+	r[0] = ctx.ssid;
+	r[1] = ctx.tsid;
+	return skip;
 }
 
 static int __nocfi avc_kprobe_pre(struct kprobe *p, struct pt_regs *regs)
@@ -117,19 +122,12 @@ static int __nocfi avc_kprobe_pre(struct kprobe *p, struct pt_regs *regs)
 	return 0;
 }
 #else
-typedef void (*avc_fn_t)(void *state, u32 ssid, u32 tsid, u16 tclass,
-			 u32 requested, u32 audited, u32 denied, int result,
-			 void *a);
-static avc_fn_t avc_orig;
-
-static void __visible __nocfi noinline
-avc_wrapper(void *state, u32 ssid, u32 tsid, u16 tclass, u32 requested,
-	    u32 audited, u32 denied, int result, void *a)
+__visible __nocfi noinline int susfs_avc_decide(u64 *r)
 {
 	struct susfs_avc_ctx ctx = {
-		.state = state, .ssid = ssid, .tsid = tsid, .tclass = tclass,
-		.requested = requested, .audited = audited, .denied = denied,
-		.result = result, .a = a,
+		.state = (void *)r[0], .ssid = (u32)r[1], .tsid = (u32)r[2],
+		.tclass = (u16)r[3], .requested = (u32)r[4], .audited = (u32)r[5],
+		.denied = (u32)r[6], .result = (int)r[7], .a = (void *)r[8],
 	};
 	unsigned int i;
 	int skip = 0;
@@ -140,11 +138,10 @@ avc_wrapper(void *state, u32 ssid, u32 tsid, u16 tclass, u32 requested,
 		if (c && c->pre)
 			skip |= c->pre(&ctx);
 	}
-	if (skip)
-		return;
-	if (avc_orig)
-		avc_orig(ctx.state, ctx.ssid, ctx.tsid, ctx.tclass, ctx.requested,
-			 ctx.audited, ctx.denied, ctx.result, ctx.a);
+	r[0] = (u64)(unsigned long)ctx.state;
+	r[1] = ctx.ssid;
+	r[2] = ctx.tsid;
+	return skip;
 }
 
 static int __nocfi avc_kprobe_pre(struct kprobe *p, struct pt_regs *regs)
@@ -175,16 +172,15 @@ static bool target_is_avc(enum susfs_hook_target target)
 	return target == SUSFS_HOOK_TARGET_AVC_AUDIT;
 }
 
-/* ---- structured target: VFS inode_permission (sus_path) ---- */
+/* ---- structured target: VFS inode_permission (sus_path), entry-stub form ---- */
+
+extern void susfs_inode_perm_stub(void);
+extern unsigned long susfs_inode_perm_tramp;
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0)
-typedef int (*inode_perm_fn_t)(void *idmap, struct inode *inode, int mask);
-static inode_perm_fn_t inode_perm_orig;
-
-static int __visible __nocfi noinline
-inode_perm_wrapper(void *idmap, struct inode *inode, int mask)
+__visible __nocfi noinline int susfs_inode_perm_decide(u64 *r)
 {
-	struct susfs_inode_ctx ctx = { .inode = inode, .mask = mask, .ret = 0 };
+	struct susfs_inode_ctx ctx = { .inode = (struct inode *)r[1], .mask = (int)r[2], .ret = 0 };
 	unsigned int i;
 	int skip = 0;
 
@@ -194,18 +190,12 @@ inode_perm_wrapper(void *idmap, struct inode *inode, int mask)
 		if (c && c->pre)
 			skip |= c->pre(&ctx);
 	}
-	if (skip)
-		return (int)ctx.ret;
-	return inode_perm_orig ? inode_perm_orig(idmap, inode, mask) : 0;
+	return skip ? (int)ctx.ret : 0;
 }
 #else
-typedef int (*inode_perm_fn_t)(struct inode *inode, int mask);
-static inode_perm_fn_t inode_perm_orig;
-
-static int __visible __nocfi noinline
-inode_perm_wrapper(struct inode *inode, int mask)
+__visible __nocfi noinline int susfs_inode_perm_decide(u64 *r)
 {
-	struct susfs_inode_ctx ctx = { .inode = inode, .mask = mask, .ret = 0 };
+	struct susfs_inode_ctx ctx = { .inode = (struct inode *)r[0], .mask = (int)r[1], .ret = 0 };
 	unsigned int i;
 	int skip = 0;
 
@@ -215,9 +205,7 @@ inode_perm_wrapper(struct inode *inode, int mask)
 		if (c && c->pre)
 			skip |= c->pre(&ctx);
 	}
-	if (skip)
-		return (int)ctx.ret;
-	return inode_perm_orig ? inode_perm_orig(inode, mask) : 0;
+	return skip ? (int)ctx.ret : 0;
 }
 #endif
 
@@ -236,6 +224,7 @@ int __nocfi susfs_vfs_open_decide(const struct path *path, struct file *file)
 {
 	struct susfs_inode_ctx ctx = {
 		.inode = (path && path->dentry) ? d_inode(path->dentry) : NULL,
+		.path = path,
 		.ret = 0,
 	};
 	unsigned int i;
@@ -275,9 +264,11 @@ susfs_lookup_decide(struct path *path, long ret,
 
 	/* Common case: no rule layer is armed, so the inline face costs the stub
 	 * call and nothing else. */
-	if (ret || !path || !path->dentry || !n)
+	if (ret || !path || !path->dentry || !n ||
+	    unlikely(sus_path_lookup_bypassed()))
 		return ret;
 	ctx.inode = d_inode(path->dentry);
+	ctx.path = path;
 	for (i = 0; i < n; i++) {
 		struct susfs_hook *c = READ_ONCE(targets[target].consumers[i]);
 
@@ -299,7 +290,20 @@ long __nocfi susfs_path_lookupat_decide(unsigned long *saved)
 
 long __nocfi susfs_filename_lookup_decide(unsigned long *saved)
 {
-	return susfs_lookup_decide((struct path *)saved[3], (long)saved[20],
+	/* filename_lookup() returns 32-bit int in w0; on AArch64 a negative
+	 * errno like -ENOTDIR arrives zero-extended in x0 (0x00000000ffffffec),
+	 * so narrow through int before comparing against -ENOTDIR. */
+	int ret = (int)saved[20];
+
+	if (unlikely(ret == -ENOTDIR) &&
+	    READ_ONCE(targets[SUSFS_HOOK_TARGET_FILENAME_LOOKUP].nconsumers)) {
+		const struct filename *fname = (const struct filename *)saved[1];
+
+		if (fname && !IS_ERR(fname) && fname->name &&
+		    sus_path_enotdir_hidden((int)saved[0], fname->name))
+			return -ENOENT;
+	}
+	return susfs_lookup_decide((struct path *)saved[3], (long)ret,
 				   SUSFS_HOOK_TARGET_FILENAME_LOOKUP);
 }
 
@@ -318,6 +322,7 @@ long __nocfi susfs_path_openat_decide(unsigned long *saved)
 	if (IS_ERR_OR_NULL(file) || !n)
 		return (long)file;
 	ctx.inode = file_inode(file);
+	ctx.path = &file->f_path;
 	for (i = 0; i < n; i++) {
 		struct susfs_hook *c = READ_ONCE(targets[SUSFS_HOOK_TARGET_PATH_OPENAT].consumers[i]);
 
@@ -328,6 +333,68 @@ long __nocfi susfs_path_openat_decide(unsigned long *saved)
 		return (long)file;
 	fput(file);
 	return (long)ERR_PTR(-ENOENT);
+}
+
+/* ---- structured targets: proc symlink resolvers (sus_map) ----
+ *
+ * map_files_get_link (fs/proc/base.c) and proc_fd_link (fs/proc/fd.c) both
+ * implement ei->op.proc_get_link:
+ *   int fn(struct dentry *dentry, struct path *path [, struct task_struct *task])
+ * On success (return 0) they populate *path and take a path_get() reference
+ * whose ownership transfers to proc_pid_readlink()/proc_pid_get_link() only on
+ * the 0 return path.  Running as an inline return hook in process context
+ * avoids kretprobe exception overhead and lets us drop the reference directly
+ * via path_put().
+ */
+extern void susfs_stub_map_files_get_link(void);
+extern unsigned long susfs_stub_map_files_get_link_tramp;
+extern void susfs_stub_proc_fd_link(void);
+extern unsigned long susfs_stub_proc_fd_link_tramp;
+extern void susfs_selinux_sid_stub(void);
+extern unsigned long susfs_selinux_sid_tramp;
+extern void susfs_selinux_sid2ctx_stub(void);
+extern unsigned long susfs_selinux_sid2ctx_tramp;
+
+static long __nocfi
+susfs_proc_link_decide(struct path *path, unsigned long raw_ret,
+		       enum susfs_hook_target target)
+{
+	struct susfs_inode_ctx ctx = { .inode = NULL, .ret = -ENOENT };
+	unsigned int i;
+	int skip = 0;
+
+	/* proc_get_link returns 32-bit int in w0 (0 on success, -errno on
+	 * failure); narrow through int so a zero-extended negative errno is
+	 * passed through unchanged. */
+	if ((int)raw_ret != 0 || !path || !path->dentry ||
+	    !READ_ONCE(targets[target].nconsumers))
+		return (long)raw_ret;
+	ctx.inode = d_inode(path->dentry);
+	ctx.path = path;
+	for (i = 0; i < CONSUMERS_MAX; i++) {
+		struct susfs_hook *c = READ_ONCE(targets[target].consumers[i]);
+
+		if (c && c->pre)
+			skip |= c->pre(&ctx);
+	}
+	if (!skip)
+		return (long)raw_ret;
+	/* Process context: drop the path_get() reference the resolver handed
+	 * out before turning the return value into an error. */
+	path_put(path);
+	return ctx.ret;
+}
+
+__visible __nocfi noinline long susfs_map_files_get_link_decide(unsigned long *saved)
+{
+	return susfs_proc_link_decide((struct path *)saved[1], saved[20],
+				      SUSFS_HOOK_TARGET_MAP_FILES_GET_LINK);
+}
+
+__visible __nocfi noinline long susfs_proc_fd_link_decide(unsigned long *saved)
+{
+	return susfs_proc_link_decide((struct path *)saved[1], saved[20],
+				      SUSFS_HOOK_TARGET_PROC_FD_LINK);
 }
 
 /* Only a target with a centre-owned wrapper can be inline-hooked and can carry
@@ -345,8 +412,13 @@ static struct hook_target *target_of(enum susfs_hook_target target)
 	    target != SUSFS_HOOK_TARGET_PATH_LOOKUPAT &&
 	    target != SUSFS_HOOK_TARGET_FILENAME_LOOKUP &&
 	    target != SUSFS_HOOK_TARGET_PATH_OPENAT &&
+	    target != SUSFS_HOOK_TARGET_MAP_FILES_GET_LINK &&
+	    target != SUSFS_HOOK_TARGET_PROC_FD_LINK &&
+	    target != SUSFS_HOOK_TARGET_GENERIC_SHUTDOWN_SUPER &&
 	    target != SUSFS_HOOK_TARGET_SHOW_MAP &&
-	    target != SUSFS_HOOK_TARGET_SHOW_SMAP)
+	    target != SUSFS_HOOK_TARGET_SHOW_SMAP &&
+	    target != SUSFS_HOOK_TARGET_SELINUX_CTX_TO_SID &&
+	    target != SUSFS_HOOK_TARGET_SELINUX_SID_TO_CTX)
 		return NULL;
 	return &targets[target];
 }
@@ -395,6 +467,37 @@ static void remove_consumer(struct hook_target *t, struct susfs_hook *hook)
 extern void susfs_uname_stub(void);
 extern unsigned long susfs_uname_tramp;
 
+/* the unified hk_inline_hook() takes the stub through a pointer (NULL means "not set");
+ * this keeps the stub call sites readable. */
+static int susfs_hk_inline_stub(struct hk_inline *ih, const char *sym,
+				unsigned long stub, unsigned long *tramp)
+{
+	return hk_inline_hook(ih, sym, NULL, NULL, &stub, tramp);
+}
+
+/* ---- structured target: generic_shutdown_super ---- */
+
+extern void susfs_shutdown_super_stub(void);
+extern unsigned long susfs_shutdown_super_tramp;
+
+/* Runs in the unmounting task (kill_anon_super -> deactivate_locked_super -> cleanup_mnt),
+ * so a consumer may sleep - sus_path drops the inodes it holds for that super_block here,
+ * before the VFS checks s_inodes.  The hook itself has to be the entry stub form: the entry
+ * carries a PAC prologue on the DDK trees (and may already hold a kprobe's BRK), and this
+ * call site is where "no sleep" would be fatal if it were a kprobe. */
+__visible __nocfi noinline void susfs_shutdown_super_decide(void *sb)
+{
+	struct susfs_shutdown_ctx ctx = { .sb = sb };
+	unsigned int i;
+
+	for (i = 0; i < CONSUMERS_MAX; i++) {
+		struct susfs_hook *c = READ_ONCE(targets[SUSFS_HOOK_TARGET_GENERIC_SHUTDOWN_SUPER].consumers[i]);
+
+		if (c && c->pre)
+			c->pre(&ctx);
+	}
+}
+
 static int install_inline(struct hook_target *t, struct susfs_hook *h)
 {
 	int rc;
@@ -406,7 +509,7 @@ static int install_inline(struct hook_target *t, struct susfs_hook *h)
 	    h->target == SUSFS_HOOK_TARGET_M_SHOW) {
 		if (!h->stub || !h->tramp)
 			return SUSFS_HOOK_INSTALL_FAILED;
-		rc = hk_inline_hook_stub(&t->inline_hook, t->symbol,
+		rc = susfs_hk_inline_stub(&t->inline_hook, t->symbol,
 					 (unsigned long)h->stub, h->tramp);
 		if (rc)
 			return SUSFS_HOOK_INSTALL_FAILED;
@@ -414,11 +517,54 @@ static int install_inline(struct hook_target *t, struct susfs_hook *h)
 		t->installed = true;
 		return SUSFS_HOOK_OK;
 	}
-	if (!susfs_hook_engine_active() || t->slot < 0 ||
+	if (h->target == SUSFS_HOOK_TARGET_SELINUX_CTX_TO_SID) {
+		unsigned long stub = (unsigned long)susfs_selinux_sid_stub;
+
+		if (!susfs_hook_engine_active())
+			return SUSFS_HOOK_INSTALL_FAILED;
+		rc = hk_inline_hook(&t->inline_hook, t->symbol, NULL, NULL,
+				    &stub, &susfs_selinux_sid_tramp);
+		if (rc)
+			return SUSFS_HOOK_INSTALL_FAILED;
+		t->backend = BACKEND_INLINE;
+		t->installed = true;
+		return SUSFS_HOOK_OK;
+	}
+	if (h->target == SUSFS_HOOK_TARGET_SELINUX_SID_TO_CTX) {
+		unsigned long stub = (unsigned long)susfs_selinux_sid2ctx_stub;
+
+		if (!susfs_hook_engine_active())
+			return SUSFS_HOOK_INSTALL_FAILED;
+		rc = hk_inline_hook(&t->inline_hook, t->symbol, NULL, NULL,
+				    &stub, &susfs_selinux_sid2ctx_tramp);
+		if (rc)
+			return SUSFS_HOOK_INSTALL_FAILED;
+		t->backend = BACKEND_INLINE;
+		t->installed = true;
+		return SUSFS_HOOK_OK;
+	}
+	if (!susfs_hook_engine_active() || t->slot < 0)
+		return SUSFS_HOOK_INSTALL_FAILED;
+	/* The loader proves a symbol is reachable by triggering it during its probe run.
+	 * generic_shutdown_super only runs when a filesystem is unmounted, which that run
+	 * never does, so its bit is not the proof here - the symbol is resolved and the
+	 * entry is checked directly instead. */
+	if (t->slot != SUSFS_HOOK_GENERIC_SHUTDOWN_SUPER &&
 	    !susfs_hook_slot_enabled((enum susfs_hook_slot)t->slot))
 		return SUSFS_HOOK_INSTALL_FAILED;
+	if (t->slot == SUSFS_HOOK_GENERIC_SHUTDOWN_SUPER) {
+		unsigned long stub = (unsigned long)susfs_shutdown_super_stub;
+
+		rc = hk_inline_hook(&t->inline_hook, t->symbol, NULL, NULL,
+				    &stub, &susfs_shutdown_super_tramp);
+		if (rc)
+			return SUSFS_HOOK_INSTALL_FAILED;
+		t->backend = BACKEND_INLINE;
+		t->installed = true;
+		return SUSFS_HOOK_OK;
+	}
 	if (t->slot == SUSFS_HOOK_VFS_OPEN) {
-		rc = hk_inline_hook_stub(&t->inline_hook, t->symbol,
+		rc = susfs_hk_inline_stub(&t->inline_hook, t->symbol,
 					 (unsigned long)susfs_vfs_open_stub,
 					 &susfs_vfs_open_tramp);
 		if (rc)
@@ -428,7 +574,7 @@ static int install_inline(struct hook_target *t, struct susfs_hook *h)
 		return SUSFS_HOOK_OK;
 	}
 	if (t->slot == SUSFS_HOOK_PATH_LOOKUPAT) {
-		rc = hk_inline_hook_stub(&t->inline_hook, t->symbol,
+		rc = susfs_hk_inline_stub(&t->inline_hook, t->symbol,
 					 (unsigned long)susfs_path_lookupat_stub,
 					 &susfs_path_lookupat_tramp);
 		if (rc)
@@ -438,7 +584,7 @@ static int install_inline(struct hook_target *t, struct susfs_hook *h)
 		return SUSFS_HOOK_OK;
 	}
 	if (t->slot == SUSFS_HOOK_FILENAME_LOOKUP) {
-		rc = hk_inline_hook_stub(&t->inline_hook, t->symbol,
+		rc = susfs_hk_inline_stub(&t->inline_hook, t->symbol,
 					 (unsigned long)susfs_filename_lookup_stub,
 					 &susfs_filename_lookup_tramp);
 		if (rc)
@@ -448,7 +594,7 @@ static int install_inline(struct hook_target *t, struct susfs_hook *h)
 		return SUSFS_HOOK_OK;
 	}
 	if (t->slot == SUSFS_HOOK_PATH_OPENAT) {
-		rc = hk_inline_hook_stub(&t->inline_hook, t->symbol,
+		rc = susfs_hk_inline_stub(&t->inline_hook, t->symbol,
 					 (unsigned long)susfs_path_openat_stub,
 					 &susfs_path_openat_tramp);
 		if (rc)
@@ -458,7 +604,7 @@ static int install_inline(struct hook_target *t, struct susfs_hook *h)
 		return SUSFS_HOOK_OK;
 	}
 	if (t->slot == SUSFS_HOOK_ARM64_SYS_NEWUNAME) {
-		rc = hk_inline_hook_stub(&t->inline_hook, t->symbol,
+		rc = susfs_hk_inline_stub(&t->inline_hook, t->symbol,
 					 (unsigned long)susfs_uname_stub,
 					 &susfs_uname_tramp);
 		if (rc)
@@ -467,20 +613,50 @@ static int install_inline(struct hook_target *t, struct susfs_hook *h)
 		t->installed = true;
 		return SUSFS_HOOK_OK;
 	}
-	if (t->slot == SUSFS_HOOK_SLOW_AVC_AUDIT)
-		susfs_hook_override(t->wrapper, (unsigned long)avc_wrapper);
-	else if (t->slot == SUSFS_HOOK_INODE_PERMISSION)
-		susfs_hook_override(t->wrapper, (unsigned long)inode_perm_wrapper);
-	rc = hk_inline_hook(&t->inline_hook, t->symbol, t->wrapper);
-	if (rc)
-		return SUSFS_HOOK_INSTALL_FAILED;
-	if (t->slot == SUSFS_HOOK_SLOW_AVC_AUDIT)
-		avc_orig = (avc_fn_t)t->inline_hook.orig;
-	else if (t->slot == SUSFS_HOOK_INODE_PERMISSION)
-		inode_perm_orig = (inode_perm_fn_t)t->inline_hook.orig;
-	t->backend = BACKEND_INLINE;
-	t->installed = true;
-	return SUSFS_HOOK_OK;
+	if (t->slot == SUSFS_HOOK_SLOW_AVC_AUDIT) {
+		rc = susfs_hk_inline_stub(&t->inline_hook, t->symbol,
+					 (unsigned long)susfs_avc_stub,
+					 &susfs_avc_tramp);
+		if (rc)
+			return SUSFS_HOOK_INSTALL_FAILED;
+		t->backend = BACKEND_INLINE;
+		t->installed = true;
+		return SUSFS_HOOK_OK;
+	}
+	if (t->slot == SUSFS_HOOK_INODE_PERMISSION) {
+		rc = susfs_hk_inline_stub(&t->inline_hook, t->symbol,
+					 (unsigned long)susfs_inode_perm_stub,
+					 &susfs_inode_perm_tramp);
+		if (rc)
+			return SUSFS_HOOK_INSTALL_FAILED;
+		t->backend = BACKEND_INLINE;
+		t->installed = true;
+		return SUSFS_HOOK_OK;
+	}
+	if (t->slot == SUSFS_HOOK_MAP_FILES_GET_LINK) {
+		rc = susfs_hk_inline_stub(&t->inline_hook, t->symbol,
+					 (unsigned long)susfs_stub_map_files_get_link,
+					 &susfs_stub_map_files_get_link_tramp);
+		if (rc)
+			return SUSFS_HOOK_INSTALL_FAILED;
+		t->backend = BACKEND_INLINE;
+		t->installed = true;
+		return SUSFS_HOOK_OK;
+	}
+	if (t->slot == SUSFS_HOOK_PROC_FD_LINK) {
+		rc = susfs_hk_inline_stub(&t->inline_hook, t->symbol,
+					 (unsigned long)susfs_stub_proc_fd_link,
+					 &susfs_stub_proc_fd_link_tramp);
+		if (rc)
+			return SUSFS_HOOK_INSTALL_FAILED;
+		t->backend = BACKEND_INLINE;
+		t->installed = true;
+		return SUSFS_HOOK_OK;
+	}
+	/* every inline target installs as an entry stub now: the C-wrapper form is gone
+	 * (a wrapper signs the target's prologue with its own SP - the FPAC class of panic -
+	 * and cannot hand field changes back to the call). */
+	return SUSFS_HOOK_INSTALL_FAILED;
 }
 
 static int __nocfi vfs_open_kprobe_pre(struct kprobe *p, struct pt_regs *regs)
@@ -488,6 +664,7 @@ static int __nocfi vfs_open_kprobe_pre(struct kprobe *p, struct pt_regs *regs)
 	struct path *path = (struct path *)regs->regs[0];
 	struct susfs_inode_ctx ctx = {
 		.inode = (path && path->dentry) ? d_inode(path->dentry) : NULL,
+		.path = path,
 		.ret = 0,
 	};
 	unsigned int i;
@@ -502,8 +679,7 @@ static int __nocfi vfs_open_kprobe_pre(struct kprobe *p, struct pt_regs *regs)
 	if (!skip)
 		return 0;
 	/* Answer as vfs_open would have: return to the caller with ctx.ret. */
-	regs->pc = regs->regs[30];
-	regs->regs[0] = (unsigned long)ctx.ret;
+	susfs_kprobe_skip(regs, (unsigned long)ctx.ret);
 	return 1;
 }
 
@@ -583,9 +759,14 @@ static void uninstall_target(struct hook_target *t)
 		if (h && h->seq_op && h->seq_orig &&
 		    ksu_patch_text((void *)&h->seq_op->show, &h->seq_orig,
 				   sizeof(h->seq_orig),
-				   KSU_PATCH_TEXT_FLUSH_DCACHE))
-			pr_warn("susfs_hooks: %s table restore failed\n",
-				h->name);
+				   KSU_PATCH_TEXT_FLUSH_DCACHE)) {
+			/* The callback still points at this module.  Keeping installed set is
+			 * what makes susfs_hooks_exit() retry instead of letting the unload
+			 * proceed with a stale pointer. */
+			pr_err("susfs_hooks: %s table restore failed, keeping it installed\n",
+			       h->name);
+			return;
+		}
 	}
 	t->backend = BACKEND_NONE;
 	t->installed = false;
@@ -674,8 +855,15 @@ static int raw_fp_install(struct susfs_hook *h)
 	if (!h->fp)
 		return SUSFS_HOOK_INSTALL_FAILED;
 	rc = susfs_fp_install(h->fp);
-	if (rc)
+	if (rc) {
+		/* A failed rollback can leave our wrapper in the table.  Keep the
+		 * hook marked installed so the exit path retries the restore. */
+		if (h->fp->installed) {
+			h->installed = true;
+			h->backend = SUSFS_HOOK_BACKEND_FP;
+		}
 		return SUSFS_HOOK_INSTALL_FAILED;
+	}
 	h->installed = true;
 	h->backend = SUSFS_HOOK_BACKEND_FP;
 	return SUSFS_HOOK_OK;
@@ -683,7 +871,13 @@ static int raw_fp_install(struct susfs_hook *h)
 
 static void raw_fp_uninstall(struct susfs_hook *h)
 {
-	susfs_fp_remove(h->fp);
+	int rc;
+
+	while ((rc = susfs_fp_remove(h->fp))) {
+		pr_warn("susfs_hooks: %s fp restore failed %d, retrying\n",
+			h->name ? h->name : "?", rc);
+		ssleep(60);
+	}
 	h->installed = false;
 	h->backend = SUSFS_HOOK_BACKEND_NONE;
 }
@@ -704,7 +898,13 @@ static int raw_lsm_install(struct susfs_hook *h)
 
 static void raw_lsm_uninstall(struct susfs_hook *h)
 {
-	ksu_unregister_lsm_hook(h->lsm);
+	int rc;
+
+	while ((rc = ksu_unregister_lsm_hook(h->lsm))) {
+		pr_warn("susfs_hooks: %s lsm restore failed %d, retrying\n",
+			h->name ? h->name : "?", rc);
+		ssleep(60);
+	}
 	h->installed = false;
 	h->backend = SUSFS_HOOK_BACKEND_NONE;
 }
@@ -720,6 +920,10 @@ static int raw_install_auto(struct susfs_hook *h)
 		rc = raw_fp_install(h);
 		if (!rc)
 			return SUSFS_HOOK_OK;
+		/* Do not fall back to probes while an FP wrapper may still be
+		 * live; the caller must take this hook down through unregister. */
+		if (h->installed)
+			return SUSFS_HOOK_INSTALL_FAILED;
 		if (!h->probes)
 			return SUSFS_HOOK_INSTALL_FAILED;
 		rc = raw_probes_install(h);
@@ -884,6 +1088,16 @@ void susfs_hook_unregister(struct susfs_hook *hook)
 				raw_probes_uninstall(hook);
 			else if (hook->backend == SUSFS_HOOK_BACKEND_LSM)
 				raw_lsm_uninstall(hook);
+			/* The raw uninstall helpers do not touch this field, and
+			 * register() treats a stale KPROBE backend as "already
+			 * installed" (its idempotency fast path returns FALLBACK
+			 * without calling register_kprobe()).  Leaving it behind
+			 * made every second enable of a raw-probe feature
+			 * (sus_mount's three show hooks, statx/fdinfo, ...) report
+			 * armed while no probe was in the kprobe list at all. */
+			hook->backend = SUSFS_HOOK_BACKEND_NONE;
+			hook->installed = false;
+			hook->probe_mask = 0;
 		}
 		mutex_unlock(&susfs_hooks_lock);
 		return;
@@ -891,6 +1105,9 @@ void susfs_hook_unregister(struct susfs_hook *hook)
 	remove_consumer(t, hook);
 	if (!t->nconsumers)
 		uninstall_target(t);
+	hook->backend = SUSFS_HOOK_BACKEND_NONE;
+	hook->installed = false;
+	hook->probe_mask = 0;
 	mutex_unlock(&susfs_hooks_lock);
 }
 
@@ -903,7 +1120,7 @@ struct target_desc {
 };
 
 static const struct target_desc target_desc[SUSFS_HOOK_TARGET_COUNT] = {
-	[SUSFS_HOOK_TARGET_AVC_AUDIT]			= { "slow_avc_audit", 2, "susfs_avc_wrapper" },
+	[SUSFS_HOOK_TARGET_AVC_AUDIT]			= { "slow_avc_audit", 2, NULL },
 	[SUSFS_HOOK_TARGET_SHOW_MAP_VMA]		= { "show_map_vma", 4, NULL },
 	[SUSFS_HOOK_TARGET_SHOW_SMAP]			= { "show_smap", 5, NULL },
 	[SUSFS_HOOK_TARGET_SHOW_MAP]			= { "show_map", 6, NULL },
@@ -930,11 +1147,14 @@ static const struct target_desc target_desc[SUSFS_HOOK_TARGET_COUNT] = {
 	[SUSFS_HOOK_TARGET_SEQ_SHOW]			= { "seq_show", -1, NULL },
 	[SUSFS_HOOK_TARGET_LSM]				= { NULL, -1, NULL },
 	[SUSFS_HOOK_TARGET_FP]				= { NULL, -1, NULL },
-	[SUSFS_HOOK_TARGET_INODE_PERMISSION]		= { "inode_permission", 24, "susfs_inode_perm_wrapper" },
+	[SUSFS_HOOK_TARGET_INODE_PERMISSION]		= { "inode_permission", 24, NULL },
 	[SUSFS_HOOK_TARGET_S_SHOW]			= { "s_show", -1, NULL },
 	[SUSFS_HOOK_TARGET_M_SHOW]			= { "m_show", -1, NULL },
 	[SUSFS_HOOK_TARGET_PATH_LOOKUPAT]		= { "path_lookupat", 37, NULL },
 	[SUSFS_HOOK_TARGET_FILENAME_LOOKUP]		= { "filename_lookup", 36, NULL },
+	[SUSFS_HOOK_TARGET_PROC_FD_LINK]		= { "proc_fd_link", SUSFS_HOOK_PROC_FD_LINK, NULL },
+	[SUSFS_HOOK_TARGET_SELINUX_CTX_TO_SID]		= { "security_context_to_sid_core", -1, NULL },
+	[SUSFS_HOOK_TARGET_SELINUX_SID_TO_CTX]		= { "security_sid_to_context", -1, NULL },
 };
 
 int susfs_hooks_init(void)
@@ -952,4 +1172,29 @@ int susfs_hooks_init(void)
 
 void susfs_hooks_exit(void)
 {
+	unsigned int i;
+
+	/*
+	 * A TABLE restore can fail (ksu_patch_text); the target keeps installed set and
+	 * the callback still points into this module.  Retry until every one is back -
+	 * the unload must not finish while a stale callback could still be invoked
+	 * (hk_exit_block does the same for the inline backend).
+	 */
+	for (;;) {
+		unsigned int live = 0;
+
+		for (i = 0; i < SUSFS_HOOK_TARGET_COUNT; i++) {
+			struct hook_target *t = &targets[i];
+
+			if (!t->installed || t->backend != BACKEND_TABLE)
+				continue;
+			uninstall_target(t);
+			if (t->installed)
+				live++;
+		}
+		if (!live)
+			break;
+		pr_warn("susfs_hooks: %u table restore(s) still pending\n", live);
+		ssleep(60);
+	}
 }

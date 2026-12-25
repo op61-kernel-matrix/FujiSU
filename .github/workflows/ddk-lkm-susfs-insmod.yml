@@ -1,0 +1,38 @@
+name: Build SusFS Loader (susfs_insmod)
+
+on:
+  workflow_call:
+
+jobs:
+  build-susfs-insmod:
+    name: Build susfs_insmod with NDK
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v7
+
+      - name: Set up Android NDK
+        id: setup-ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r26b
+          add-to-path: true
+
+      - name: Export NDK path
+        run: echo "ANDROID_NDK=${{ steps.setup-ndk.outputs.ndk-path }}" >> "$GITHUB_ENV"
+
+      - name: Build module loader with NDK
+        run: |
+          set -e
+          CC="$ANDROID_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android21-clang"
+          "$CC" -O2 -g -mno-outline-atomics -o /tmp/susfs_insmod_ndk kernel/susfs-loader/susfs_insmod.c
+          file /tmp/susfs_insmod_ndk
+          ls -la /tmp/susfs_insmod_ndk
+
+      - name: Upload NDK module loader
+        uses: actions/upload-artifact@v7
+        with:
+          name: susfs_insmod-ndk
+          path: /tmp/susfs_insmod_ndk
+          if-no-files-found: error

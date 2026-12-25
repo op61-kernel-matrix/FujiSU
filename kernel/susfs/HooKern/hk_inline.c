@@ -12,6 +12,7 @@
 #include <linux/errno.h>
 #include <linux/list.h>
 #include <asm/tlbflush.h>
+#include <asm/pgtable.h>
 #include <linux/mm.h>
 #include <linux/module.h>
 #include <linux/mutex.h>
@@ -51,6 +52,8 @@
 
 /* bit 50 of an arm64 pte, the BTI guarded attribute of the page */
 #define HK_PTE_GP 0x0004000000000000UL
+/* bit 52, the contiguous range hint (a live contiguous mapping cannot be edited) */
+#define HK_PTE_CONT 0x0010000000000000UL
 
 #define HK_BTI_GUARDED(_pte) ((_pte) & HK_PTE_GP)
 
@@ -895,8 +898,9 @@ static unsigned long *hk_pte_of(unsigned long addr)
  * a short function cannot survive, so the window is judged before anything is
  * written and the caller is told to take the breakpoint route instead
  */
-static int hk_inline_short(const u32 *win, unsigned int words)
+static int hk_inline_short(const u32 *win, unsigned int words, unsigned long addr)
 {
+	unsigned long fentry = hk_resolve("__fentry__");
 	unsigned int i;
 
 	for (i = 0; i < words; i++) {
@@ -904,6 +908,19 @@ static int hk_inline_short(const u32 *win, unsigned int words)
 		bool br = (win[i] & 0xFFFFFC1F) == 0xD61F0000;
 		bool b = (win[i] & 0xFC000000) == 0x14000000;
 
+		/*
+		 * A module function entry carries the ftrace fentry site: b __fentry__.
+		 * That branch is a tail call whose thunk returns to entry+8, so replaying
+		 * it in the trampoline lands back in the function body - the same shape as
+		 * replaying paciasp.  Every other branch still ends the window.
+		 */
+		if (b && fentry) {
+			s32 imm = (s32)(win[i] << 6) >> 6;
+			unsigned long tgt = addr + i * 4 + (long)imm * 4;
+
+			if (tgt == fentry)
+				continue;
+		}
 		if ((ret || br || b) && i + 1 < words)
 			return -EOPNOTSUPP;
 	}
@@ -916,20 +933,96 @@ static int hk_inline_short(const u32 *win, unsigned int words)
  * indirect branch into a page whose pte carries the guarded attribute traps
  * unless the first instruction is a bti landing pad. the resumption points are
  * the instructions after the patched window, which are not landing pads, so the
- * attribute is cleared for exactly the pages that hold one and recorded for the
- * free path to put back. the attribute is not cleared on the entry page, a
- * caller that reaches the entry indirectly needs the landing pad there
+ * attribute has to be cleared for the page that holds one.
+ *
+ * The kernel image text is a live, often contiguous (PTE_CONT) mapping and
+ * arm64 does not allow changing its entries in place: the group must be split
+ * with a break-before-make cycle and the TLB invalidated for every entry.  The
+ * previous version wrote the single leaf and did one tlbi, which left the cpu
+ * on the old guarded translation on real hardware (issue 270, 5.15.194).
+ *
+ * All cpus are stopped across both halves so nobody can fetch the transiently
+ * invalid text page.  The original entries are kept for hk_bti_guard_restore().
  */
+struct hk_bbm_req {
+	unsigned long *ptep;
+	const unsigned long *newpte;
+	u32 n;
+	unsigned long start;
+};
+
+static int hk_bbm_stop(void *arg)
+{
+	struct hk_bbm_req *r = arg;
+	unsigned long i;
+
+	/* break: invalidate every entry of the range */
+	for (i = 0; i < r->n; i++)
+		WRITE_ONCE(r->ptep[i], 0);
+	dsb(ishst);
+	for (i = 0; i < r->n; i++)
+		__flush_tlb_kernel_pgtable(r->start + i * PAGE_SIZE);
+	dsb(ish);
+	isb();
+
+	/* make: install the new entries, page granularity from here on */
+	for (i = 0; i < r->n; i++)
+		WRITE_ONCE(r->ptep[i], r->newpte[i]);
+	dsb(ishst);
+	for (i = 0; i < r->n; i++)
+		__flush_tlb_kernel_pgtable(r->start + i * PAGE_SIZE);
+	dsb(ish);
+	isb();
+	return 0;
+}
+
+static __nocfi noinline int hk_bbm_apply(unsigned long *ptep, unsigned long start,
+					 const unsigned long *newpte, u32 n)
+{
+	int (*stop_fn)(cpu_stop_fn_t, void *, const struct cpumask *);
+	struct hk_bbm_req req = {
+		.ptep = ptep,
+		.newpte = newpte,
+		.n = n,
+		.start = start,
+	};
+	unsigned long sym = hk_resolve("stop_machine");
+
+	if (!sym || !hk_ker_addr_ok(sym))
+		return -ENOENT;
+	stop_fn = (void *)sym;
+	return stop_fn(hk_bbm_stop, &req, NULL);
+}
+
+/*
+ * Only core kernel image text may go through the page-table BBM.  A hook on
+ * module or vmalloc text must not invalidate its own page: the BBM callback
+ * and the target can share a page (the 6.18 selftest does), and fetching the
+ * callback from an invalidated page faults.  Everywhere else RET X17 is used
+ * instead, which has no landing pad requirement either.
+ */
+static bool hk_core_kernel_text(unsigned long addr)
+{
+	unsigned long stext = hk_resolve("_stext");
+	unsigned long etext = hk_resolve("_etext");
+
+	return stext && etext && addr >= stext && addr < etext;
+}
+
 static int hk_bti_guard_track(struct hk_inline *h, unsigned long addr)
 {
 	struct hk_inline_guard *guard;
 	unsigned long page = addr & PAGE_MASK;
-	unsigned long *ptep;
-	unsigned long pte;
-	u32 i;
+	unsigned long *ptep, *base;
+	unsigned long pte, start;
+	unsigned long newpte[HK_INLINE_GUARD_PTES];
+	u32 i, n = 1, idx = 0;
+	int ret;
 
 	for (i = 0; i < h->guard_count; i++) {
-		if (h->guard[i].page == page)
+		if (h->guard[i].active && addr >= h->guard[i].page &&
+		    addr < h->guard[i].page +
+			   (unsigned long)h->guard[i].n * PAGE_SIZE)
 			return 0;
 	}
 	if (h->guard_count >= HK_INLINE_GUARD_MAX)
@@ -938,53 +1031,95 @@ static int hk_bti_guard_track(struct hk_inline *h, unsigned long addr)
 	if (!ptep)
 		return -EFAULT;
 	pte = READ_ONCE(*ptep);
+	if (!(pte & PTE_VALID))
+		return -EFAULT;
 	if (!HK_BTI_GUARDED(pte))
 		return 0;
+	if (!hk_core_kernel_text(page))
+		return -EOPNOTSUPP;
 
-	guard = &h->guard[h->guard_count++];
-	guard->page = page;
-	guard->ptep = ptep;
-	guard->pte = pte;
-	guard->had_gp = true;
-	guard->active = true;
-	/*
-	 * the guarded bit is part of the translation, so the entry alone is not
-	 * enough: without the invalidation a cpu keeps the old translation and the
-	 * branch back into the middle of the function still trips BTI
-	 */
-	WRITE_ONCE(*ptep, pte & ~HK_PTE_GP);
-	__flush_tlb_kernel_pgtable(page);
-	dsb(ish);
-	isb();
-	if (READ_ONCE(*ptep) & HK_PTE_GP) {
-		/* the bit cannot be taken away here, so the hook must not be set up */
-		WRITE_ONCE(*ptep, pte);
-		__flush_tlb_kernel_pgtable(page);
-		dsb(ish);
-		isb();
-		guard->active = false;
-		h->guard_count--;
-		return -EFAULT;
+	if (pte & HK_PTE_CONT) {
+		n = CONT_PTES;
+		if (n > HK_INLINE_GUARD_PTES)
+			return -EINVAL;
+		start = page & CONT_PTE_MASK;
+		idx = (page - start) >> PAGE_SHIFT;
+		base = ptep - idx;
+		for (i = 0; i < n; i++) {
+			unsigned long v = READ_ONCE(base[i]);
+
+			if (!(v & PTE_VALID) || !(v & HK_PTE_CONT))
+				return -EFAULT;
+		}
+	} else {
+		start = page;
+		base = ptep;
 	}
+
+	guard = &h->guard[h->guard_count];
+	guard->page = start;
+	guard->ptep = base;
+	guard->n = n;
+	guard->target_idx = idx;
+	for (i = 0; i < n; i++) {
+		guard->pte[i] = READ_ONCE(base[i]);
+		newpte[i] = guard->pte[i] & ~HK_PTE_CONT;
+	}
+	newpte[idx] &= ~HK_PTE_GP;
+
+	pr_info("[lkmhook] bti guard: va=0x%lx pte=0x%llx cont=%u n=%u start=0x%lx\n",
+		page, (unsigned long long)pte, !!(pte & HK_PTE_CONT), n, start);
+
+	ret = hk_bbm_apply(base, start, newpte, n);
+	if (ret) {
+		pr_warn("[lkmhook] bti guard: bbm failed %d\n", ret);
+		return ret;
+	}
+	for (i = 0; i < n; i++) {
+		unsigned long v = READ_ONCE(base[i]);
+
+		if (!(v & PTE_VALID) || (v & HK_PTE_CONT) ||
+		    (i == idx && (v & HK_PTE_GP))) {
+			pr_warn("[lkmhook] bti guard: readback ent %u = 0x%llx\n",
+				i, (unsigned long long)v);
+			hk_bbm_apply(base, start, guard->pte, n);
+			return -EFAULT;
+		}
+	}
+	guard->active = true;
+	h->guard_count++;
 	return 0;
 }
 
 static void hk_bti_guard_restore(struct hk_inline *h)
 {
 	unsigned long *ptep;
+	unsigned long page, newpte, v;
 	u32 i;
 
 	for (i = 0; i < h->guard_count; i++) {
-		if (!h->guard[i].active)
+		struct hk_inline_guard *g = &h->guard[i];
+
+		if (!g->active || !g->ptep)
 			continue;
-		ptep = h->guard[i].ptep;
-		if (!ptep)
+		ptep = &g->ptep[g->target_idx];
+		page = g->page + (unsigned long)g->target_idx * PAGE_SIZE;
+		/*
+		 * Restore only the continuation page's own entry; the group stays
+		 * split into page PTEs.  Re-merging it would rewrite the other
+		 * entries and could clash with a hook that shares the group.
+		 */
+		newpte = g->pte[g->target_idx] & ~HK_PTE_CONT;
+		if (hk_bbm_apply(ptep, page, &newpte, 1)) {
+			pr_warn("[lkmhook] bti guard restore bbm failed\n");
 			continue;
-		WRITE_ONCE(*ptep, h->guard[i].pte);
-		__flush_tlb_kernel_pgtable(h->guard[i].page);
-		dsb(ish);
-		isb();
-		h->guard[i].active = false;
+		}
+		v = READ_ONCE(*ptep);
+		if ((v & PTE_VALID) && ((v & HK_PTE_GP) == (newpte & HK_PTE_GP)))
+			g->active = false;
+		else
+			pr_warn("[lkmhook] bti guard restore readback 0x%llx\n",
+				(unsigned long long)v);
 	}
 	h->guard_count = 0;
 }
@@ -1032,7 +1167,7 @@ static __nocfi int hk_inline_apply(struct hk_inline *h, const char *sym,
 		h->saved[i * 4 + 2] = (saved[i] >> 16) & 0xFF;
 		h->saved[i * 4 + 3] = (saved[i] >> 24) & 0xFF;
 	}
-	ret = hk_inline_short(saved, HK_INLINE_ENTRY_MAX);
+	ret = hk_inline_short(saved, HK_INLINE_ENTRY_MAX, addr);
 	if (ret) {
 		pr_warn("[lkmhook] inline %s is shorter than the window, breakpoint route\n",
 			sym);
@@ -1157,19 +1292,46 @@ err_free:
 }
 
 __nocfi int hk_inline_hook(struct hk_inline *h, const char *sym,
-			   const char *wrapper_sym)
+			   const char *wrapper_sym,
+			   const unsigned int *offset,
+			   const unsigned long *stub,
+			   unsigned long *tramp_out)
 {
-	unsigned long addr = 0, raw, wrapper;
+	unsigned long addr = 0, raw, target;
+	unsigned int off = offset ? *offset : 0;
+	bool stub_form = stub != NULL;
 	int ret;
 
-	if (!h || !sym || !wrapper_sym)
+	if (!h || !sym || (!wrapper_sym && !stub_form)) {
+		pr_warn("[lkmhook] inline: bad args h=%px sym=%s wrapper=%s stub=%d\n",
+			h, sym ? sym : "(null)", wrapper_sym ? wrapper_sym : "(null)",
+			(int)stub_form);
 		return -EINVAL;
+	}
+	if (wrapper_sym && stub_form) {
+		pr_warn("[lkmhook] inline: wrapper and stub are mutually exclusive\n");
+		return -EINVAL;
+	}
+	if (stub_form && !tramp_out) {
+		pr_warn("[lkmhook] inline %s: stub form needs tramp_out\n", sym);
+		return -EINVAL;
+	}
+	if ((off & 3) || off >= HK_INLINE_PATCH_LEN) {
+		pr_warn("[lkmhook] inline %s: bad offset %u\n", sym, off);
+		return -EINVAL;
+	}
 
 	raw = hk_resolve(sym);
-	wrapper = hk_resolve(wrapper_sym);
-	if (!wrapper || !hk_ker_addr_ok(wrapper)) {
-		pr_warn("[lkmhook] inline resolve %s failed\n", wrapper_sym);
-		return -ENODATA;
+	if (stub_form) {
+		target = *stub;
+		if (!target)
+			return -EINVAL;
+	} else {
+		target = hk_resolve(wrapper_sym);
+		if (!target || !hk_ker_addr_ok(target)) {
+			pr_warn("[lkmhook] inline resolve %s failed\n", wrapper_sym);
+			return -ENODATA;
+		}
 	}
 	/*
 	 * one lock across trampoline allocation, relocation and both text
@@ -1181,49 +1343,77 @@ __nocfi int hk_inline_hook(struct hk_inline *h, const char *sym,
 		pr_warn("[lkmhook] inline resolve %s failed %d\n", sym, ret);
 		return -ENODATA;
 	}
-	pr_info("[lkmhook] inline %s raw=0x%lx resolved=0x%lx\n", sym, raw, addr);
+	addr += off;
+	pr_info("[lkmhook] inline %s raw=0x%lx resolved=0x%lx offset=%u%s\n",
+		sym, raw, addr, off, stub_form ? " stub" : "");
 	ret = hk_inline_own(h, sym, addr, HK_INLINE_PATCH_LEN);
 	if (ret)
 		return ret;
 	mutex_lock(&g_inline_lock);
-	ret = hk_inline_apply(h, sym, wrapper, addr, true, NULL);
+	/* the C wrapper signs its own frame, so a PACed entry is refused there; the entry
+	 * stub keeps SP/LR, which is exactly the form a PACed (or kprobe-shared) entry needs */
+	ret = hk_inline_apply(h, sym, target, addr, !stub_form, tramp_out);
 	mutex_unlock(&g_inline_lock);
-	if (ret)
+	if (ret) {
+		if (stub_form)
+			*tramp_out = 0;
 		hk_inline_release(h);
+	}
 	return ret;
 }
 
-__nocfi int hk_inline_hook_stub(struct hk_inline *h, const char *sym,
-				unsigned long stub, unsigned long *tramp_out)
+/*
+ * the same install with the address given directly: a module-local target (a self-test
+ * function, or a callback this module owns) has no kallsyms entry to resolve, but the
+ * engine only ever needed the address - the name is for logs and the window bookkeeping.
+ */
+__nocfi int hk_inline_hook_addr(struct hk_inline *h, const char *name,
+				unsigned long addr,
+				const char *wrapper_sym,
+				const unsigned int *offset,
+				const unsigned long *stub,
+				unsigned long *tramp_out)
 {
-	unsigned long addr = 0, raw;
+	unsigned long target;
+	unsigned int off = offset ? *offset : 0;
+	bool stub_form = stub != NULL;
 	int ret;
 
-	if (!h || !sym || !stub || !tramp_out)
+	if (!h || !name || !addr || (!wrapper_sym && !stub_form))
+		return -EINVAL;
+	if (wrapper_sym && stub_form)
+		return -EINVAL;
+	if (stub_form && !tramp_out)
+		return -EINVAL;
+	if ((off & 3) || off >= HK_INLINE_PATCH_LEN)
 		return -EINVAL;
 
-	raw = hk_resolve(sym);
-	ret = hk_read_addr(sym, &addr);
-	if (ret) {
-		pr_warn("[lkmhook] inline resolve %s failed %d\n", sym, ret);
-		return -ENODATA;
+	if (stub_form) {
+		target = *stub;
+		if (!target)
+			return -EINVAL;
+	} else {
+		target = hk_resolve(wrapper_sym);
+		if (!target || !hk_ker_addr_ok(target)) {
+			pr_warn("[lkmhook] inline resolve %s failed\n", wrapper_sym);
+			return -ENODATA;
+		}
 	}
-	pr_info("[lkmhook] inline %s raw=0x%lx resolved=0x%lx stub=0x%lx\n",
-		sym, raw, addr, stub);
-	ret = hk_inline_own(h, sym, addr, HK_INLINE_PATCH_LEN);
+	addr += off;
+	pr_info("[lkmhook] inline %s addr=0x%lx offset=%u%s\n",
+		name, addr, off, stub_form ? " stub" : "");
+	ret = hk_inline_own(h, name, addr, HK_INLINE_PATCH_LEN);
 	if (ret)
 		return ret;
 	mutex_lock(&g_inline_lock);
-	ret = hk_inline_apply(h, sym, stub, addr, false, tramp_out);
+	ret = hk_inline_apply(h, name, target, addr, !stub_form, tramp_out);
 	mutex_unlock(&g_inline_lock);
 	if (ret) {
-		/* the trampoline was freed or never written: never leave a stale
-		 * address for the stub's allow path */
-		*tramp_out = 0;
+		if (stub_form)
+			*tramp_out = 0;
 		hk_inline_release(h);
-		return ret;
 	}
-	return 0;
+	return ret;
 }
 
 int __nocfi hk_inline_disable(struct hk_inline *h)
@@ -1391,6 +1581,36 @@ void hk_inline_exit(void)
 	mutex_lock(&g_inline_lock);
 	list_splice_tail(&work, &g_inline_pending);
 	mutex_unlock(&g_inline_lock);
+
+	/*
+	 * Every hook still owned is one its consumer did not unhook.  Its entry still
+	 * branches into this module's trampoline, and rmmod unmaps that text as soon as
+	 * the exit path returns - so the lifecycle belongs here, not to the callers who
+	 * have to remember.  Restore every live entry; one that refuses is recorded as
+	 * pending, which is what makes hk_exit_block() hold the unload instead of letting
+	 * the branch dangle.
+	 */
+	for (;;) {
+		struct hk_inline *h = NULL;
+
+		mutex_lock(&g_inline_lock);
+		if (!list_empty(&g_inline_owned)) {
+			struct hk_inline_own *own =
+				list_first_entry(&g_inline_owned,
+						 struct hk_inline_own, list);
+
+			h = own->hook;
+		}
+		mutex_unlock(&g_inline_lock);
+		if (!h)
+			break;
+		if (hk_inline_disable(h)) {
+			pr_warn("[lkmhook] inline %s still patched\n",
+				h->name ? h->name : "?");
+			hk_inline_pending_add(h);
+			break;
+		}
+	}
 }
 
 /* the same walk as hk_resolve_branch_chain, which reads the target directly.
