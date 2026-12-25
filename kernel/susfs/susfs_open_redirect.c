@@ -200,7 +200,7 @@ static void or_resolve_su_sid(void)
 		or_su_sid = 0;
 		return;
 	}
-	SUSFS_LOGI("open_redirect: su ctx \"%s\" -> sid %u (stock KernelSU uses \"u:r:su:s0\", override with susfs_guard_lkm.or_su_ctx)\n",
+	SUSFS_LOGI("open_redirect: su ctx \"%s\" -> sid %u (stock su domain is \"u:r:su:s0\", override with susfs_guard_lkm.or_su_ctx)\n",
 		or_su_ctx, or_su_sid);
 }
 

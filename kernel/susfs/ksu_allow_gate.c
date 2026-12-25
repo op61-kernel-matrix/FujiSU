@@ -81,13 +81,13 @@ int susfs_ksu_allow_gate_init(void)
 			pr_warn("susfs_guard_lkm: neither %s nor %s is in kallsyms - the privileged-view predicate falls back to uid == 0, so a su-granted app and the manager app are NOT covered here.\n",
 				ksu_allow_symbols[0], ksu_allow_symbols[1]);
 		else
-			SUSFS_LOGI("ksu_allow_gate: no KernelSU predicate here, and nothing to ask it: the control surface is root-only on this kernel\n");
+			SUSFS_LOGI("ksu_allow_gate: no su-manager predicate here, and nothing to ask it: the control surface is root-only on this kernel\n");
 		return 0;
 	}
 
 	ksu_allow_fn = (bool (*)(uid_t))addr;
 	WRITE_ONCE(susfs_ksu_allow_kind, 1);	/* only now is there something to ask */
-	SUSFS_LOGI("ksu_allow_gate: resolved %s at %px - the privileged-view predicate now answers KernelSU\n",
+	SUSFS_LOGI("ksu_allow_gate: resolved %s at %px - the privileged-view predicate now answers the su manager\n",
 		   used, (void *)addr);
 	return 0;
 }

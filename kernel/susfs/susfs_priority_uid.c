@@ -641,7 +641,7 @@ int susfs_priority_uid_init(void)
 		if (cred_addr)
 			priority_ksu_cred = READ_ONCE(*(struct cred **)cred_addr);
 		if (priority_ksu_cred)
-			SUSFS_LOGI("priority_uid: KernelSU ksu_cred resolved\n");
+			SUSFS_LOGI("priority_uid: su-manager ksu_cred resolved\n");
 	}
 	{
 		unsigned long obs_addr = find_kernel_symbol_exact_any(
@@ -655,9 +655,9 @@ int susfs_priority_uid_init(void)
 			     &susfs_ksu_observer_tramp);
 	if (!err) {
 		ksu_observer_armed = true;
-		SUSFS_LOGI("priority_uid: KernelSU observer hook armed\n");
+		SUSFS_LOGI("priority_uid: su observer hook armed\n");
 	} else {
-		SUSFS_LOGI("priority_uid: KernelSU observer hook unavailable %d; "
+		SUSFS_LOGI("priority_uid: su observer hook unavailable %d; "
 			   "manual re-set only\n", err);
 	}
 

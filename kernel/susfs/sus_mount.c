@@ -2098,7 +2098,7 @@ int susfs_sus_mount_init(void)
         param_min_mnt_id = DEFAULT_KSU_MNT_ID;
     }
 
-    SUSFS_LOGI("sus_mount: su ctx \"%s\" -> sid %u (stock KernelSU uses \"u:r:su:s0\", override with susfs_guard_lkm.su_ctx)\n",
+    SUSFS_LOGI("sus_mount: su ctx \"%s\" -> sid %u (stock su domain is \"u:r:su:s0\", override with susfs_guard_lkm.su_ctx)\n",
             param_su_ctx, su_sid);
     if (!pfn_security_cred_getsecid)
         pr_warn("sus_mount: security_cred_getsecid not found - no su-domain gating, KSU mounts will be hidden from EVERY process including su\n");

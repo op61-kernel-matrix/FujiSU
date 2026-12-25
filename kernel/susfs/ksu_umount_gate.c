@@ -53,14 +53,14 @@ int susfs_ksu_umount_gate_init(void)
 		susfs_ksu_umount_gate_off = true;
 		/* pr_warn, not SUSFS_LOGI: "issue #34's fix is not in effect on this device" is something an
 		 * operator has to be able to see, and the load is otherwise silent about it. */
-		pr_warn("susfs_guard_lkm: %s is not in kallsyms - the hide gates keep the uid >= 10000 rule, so issue #34's fix (hiding follows KernelSU's exclusion list) is NOT in effect here.  A KernelSU loaded after this module needs this module reloaded to be picked up.\n",
+		pr_warn("susfs_guard_lkm: %s is not in kallsyms - the hide gates keep the uid >= 10000 rule, so issue #34's fix (hiding follows the su exclusion list) is NOT in effect here.  An su manager loaded after this module needs this module reloaded to be picked up.\n",
 			KSU_UMOUNT_GATE_SYMBOL);
 		return 0;
 	}
 
 	ksu_uid_should_umount_fn = (bool (*)(uid_t))addr;
 	susfs_ksu_umount_gate_off = false;	/* only now is there something to ask */
-	SUSFS_LOGI("ksu_umount_gate: resolved %s at %px - the hide gates now answer KernelSU (issue #34)\n",
+	SUSFS_LOGI("ksu_umount_gate: resolved %s at %px - the hide gates now answer the su manager (issue #34)\n",
 		   KSU_UMOUNT_GATE_SYMBOL, (void *)addr);
 	return 0;
 }

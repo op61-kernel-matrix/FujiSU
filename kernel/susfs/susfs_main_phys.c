@@ -122,7 +122,7 @@ void susfs_relabel_control_nodes(void)
      * a Magisk device has no KernelSU predicate but does have SELinux - and stamp a label this
      * build has no use for. */
     if (READ_ONCE(susfs_ksu_allow_kind) != 1) {
-        SUSFS_LOGI("susfs: no KernelSU predicate - control nodes keep proc's label, gate stays root-only\n");
+        SUSFS_LOGI("susfs: no su-manager predicate - control nodes keep proc's label, gate stays root-only\n");
         return;
     }
     if (!susfs_prepare_control_sid()) {
