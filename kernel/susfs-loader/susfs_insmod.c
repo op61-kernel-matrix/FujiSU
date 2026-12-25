@@ -66,7 +66,7 @@ typedef long s64;
 
 /* Shared with the kernel map ABI.  The slot list is the same macro the module
  * includes, so the loader cannot drift from the bit order. */
-#include "../kernel/susfs_hook_slots.h"
+#include "../susfs/susfs_hook_slots.h"
 
 enum {
 #define SUSFS_HOOK_ENUM(name, sym)	SUSFS_HOOK_##name,
