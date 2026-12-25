@@ -7,7 +7,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -38,6 +40,23 @@ val themeEntries = listOf(
     THEME_MATCHA_FOREST to com.fujisu.manager.R.string.theme_matcha_forest,
     THEME_AMOLED to com.fujisu.manager.R.string.theme_amoled,
 )
+
+// Per-theme hero gradient for the status card — Concept A
+data class FujiHeroColors(val start: Color, val mid: Color, val end: Color)
+
+private val FujiDawnHero = FujiHeroColors(Color(0xFF2E4268), Color(0xFF3D5A80), Color(0xFFD64550))
+private val CrimsonHero = FujiHeroColors(Color(0xFF7A1F1F), Color(0xFFB3261E), Color(0xFFE8715A))
+private val MatchaHero = FujiHeroColors(Color(0xFF2E4A34), Color(0xFF4A6B47), Color(0xFF9CAF88))
+private val AmoledHero = FujiHeroColors(Color(0xFF1B2A4A), Color(0xFF263A66), Color(0xFFC2434E))
+
+val LocalFujiHeroColors = staticCompositionLocalOf { FujiDawnHero }
+
+internal fun heroColorsFor(appTheme: String): FujiHeroColors = when (appTheme) {
+    THEME_CRIMSON_SUN -> CrimsonHero
+    THEME_MATCHA_FOREST -> MatchaHero
+    THEME_AMOLED -> AmoledHero
+    else -> FujiDawnHero
+}
 
 private val FujiDawnLightScheme = lightColorScheme(
     primary = FujiDawnPrimary,
@@ -199,7 +218,9 @@ fun FujiSUTheme(
         THEME_FUJI_DAWN -> if (darkTheme) FujiDawnDarkScheme else FujiDawnLightScheme
         THEME_CRIMSON_SUN -> if (darkTheme) CrimsonSunDarkScheme else CrimsonSunLightScheme
         THEME_MATCHA_FOREST -> if (darkTheme) MatchaForestDarkScheme else MatchaForestLightScheme
-        THEME_AMOLED -> (if (darkTheme) FujiDawnDarkScheme else FujiDawnLightScheme).toAmoled()
+        // Pure AMOLED is inherently dark — always build on the dark scheme so
+        // text stays light even when the system is in light mode.
+        THEME_AMOLED -> FujiDawnDarkScheme.toAmoled()
         else -> when {
             amoledMode && darkTheme && dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
                 val context = LocalContext.current
@@ -219,11 +240,13 @@ fun FujiSUTheme(
         darkMode = darkTheme
     )
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+    CompositionLocalProvider(LocalFujiHeroColors provides heroColorsFor(appTheme)) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            content = content
+        )
+    }
 }
 
 @Composable

@@ -118,6 +118,7 @@
     <string name="proceed">Proceed</string>
     <string name="cancel">Cancel</string>
     <string name="about_source_code"><![CDATA[View source code at %1$s]]></string>
+    <string name="about_author_credit">A Nostalic Project</string>
     <string name="profile">App Profile</string>
     <string name="profile_default">Default</string>
     <string name="profile_template">Template</string>

@@ -11,9 +11,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.window.DialogWindowProvider
+import android.graphics.drawable.ColorDrawable
 import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -27,9 +30,14 @@ import com.fujisu.manager.R
 @Preview
 @Composable
 fun AboutCard() {
+    // surfaceVariant is customized per FujiSU theme (unlike the default
+    // surfaceContainer roles), so the card follows the active theme.
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp)
+        shape = RoundedCornerShape(8.dp),
+        colors = androidx.compose.material3.CardDefaults.elevatedCardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        )
     ) {
         Row(
             modifier = Modifier
@@ -46,7 +54,18 @@ fun AboutDialog(dismiss: () -> Unit) {
     Dialog(
         onDismissRequest = { dismiss() }
     ) {
-        AboutCard()
+        // The platform dialog window draws the framework background (a fixed
+        // light purple) around the content - clear it so the themed surface
+        // below fully defines the popup look in every theme.
+        (LocalView.current as? DialogWindowProvider)?.window?.setBackgroundDrawable(
+            ColorDrawable(android.graphics.Color.TRANSPARENT)
+        )
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            shape = RoundedCornerShape(28.dp)
+        ) {
+            AboutCard()
+        }
     }
 }
 
@@ -86,27 +105,12 @@ private fun AboutCardContent() {
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                val annotatedString = AnnotatedString.fromHtml(
-                    htmlString = stringResource(
-                        id = R.string.about_source_code,
-                        "<b><a href=\"https://github.com/nostasukisumanager/FujiSU\">GitHub</a></b>"
-                    ),
-                    linkStyles = TextLinkStyles(
-                        style = SpanStyle(
-                            color = MaterialTheme.colorScheme.primary,
-                            textDecoration = TextDecoration.Underline
-                        ),
-                        pressedStyle = SpanStyle(
-                            color = MaterialTheme.colorScheme.primary,
-                            background = MaterialTheme.colorScheme.secondaryContainer,
-                            textDecoration = TextDecoration.Underline
-                        )
-                    )
-                )
                 Text(
-                    text = annotatedString,
+                    text = stringResource(R.string.about_author_credit),
                     style = TextStyle(
-                        fontSize = 14.sp
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold
                     )
                 )
             }

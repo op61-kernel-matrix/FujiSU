@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -69,6 +70,7 @@ import coil.request.ImageRequest
 import com.dergoogler.mmrl.ui.component.LabelItem
 import com.dergoogler.mmrl.ui.component.LabelItemDefaults
 import com.dergoogler.mmrl.ui.component.text.TextRow
+import com.fujisu.manager.ui.component.FujiIcons
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.generated.NavGraphs
@@ -689,6 +691,12 @@ private fun TopBar(
 
     val context = LocalContext.current
     TopAppBar(
+        colors = TopAppBarDefaults.topAppBarColors(
+            // The default resolves from the M3 surface token, which is white in
+            // Fuji Dawn while the theme background is lavender - an explicit
+            // transparent container lets the themed background show through.
+            containerColor = Color.Transparent
+        ),
         title = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -769,7 +777,10 @@ private fun TopBar(
             }
         },
         windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-        scrollBehavior = scrollBehavior
+        // Scroll behavior stays wired to the content's nestedScroll, but is not
+        // handed to the TopAppBar itself: that would paint the scrolled-state
+        // bottom divider, which reads as a stray line in light themes.
+        scrollBehavior = null
     )
 }
 
@@ -824,12 +835,9 @@ private fun StatusCard(
     onClickInstall: () -> Unit = {}
 ) {
     val installed = ksuVersionParam != null
+    val hero = com.fujisu.manager.ui.theme.LocalFujiHeroColors.current
     val gradient = Brush.horizontalGradient(
-        colors = listOf(
-            com.fujisu.manager.ui.theme.FujiHeroStart,
-            com.fujisu.manager.ui.theme.FujiHeroMid,
-            com.fujisu.manager.ui.theme.FujiHeroEnd
-        )
+        colors = listOf(hero.start, hero.mid, hero.end)
     )
 
     val heroColors = CardDefaults.cardColors(
@@ -1169,7 +1177,19 @@ private fun InfoCard(autoExpand: Boolean = false) {
         }
     }
 
-    Card {
+    // Concept A glass panel: translucent surface + hairline border so the
+    // theme tint shows through from behind.
+    val isDarkBg = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val glassContainer = if (isDarkBg) Color.White.copy(alpha = 0.09f)
+        else Color.White.copy(alpha = 0.55f)
+    val glassBorder = if (isDarkBg) Color.White.copy(alpha = 0.16f)
+        else Color.White.copy(alpha = 0.75f)
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = glassContainer),
+        border = BorderStroke(1.dp, glassBorder),
+        shape = RoundedCornerShape(28.dp)
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1233,7 +1253,7 @@ private fun InfoCard(autoExpand: Boolean = false) {
                     } else {
                         "${homeInfo.managerVersion.first}-${homeInfo.managerVersion.second}-${homeInfo.managerUAPIVersion}"
                     },
-                    icon = Icons.Filled.Terminal,
+                    icon = FujiIcons.ManagerVersion,
                     tint = iconOrange
                 )
 
@@ -1242,7 +1262,7 @@ private fun InfoCard(autoExpand: Boolean = false) {
                     InfoCardItem(
                         label = stringResource(R.string.home_device_model),
                         content = Build.MODEL,
-                        icon = Icons.Filled.PhoneAndroid,
+                        icon = FujiIcons.DeviceModel,
                         tint = iconBlue
                     )
 
@@ -1250,7 +1270,7 @@ private fun InfoCard(autoExpand: Boolean = false) {
                     InfoCardItem(
                         label = stringResource(R.string.hook_mode),
                         content = homeInfo.hookMode ?: stringResource(R.string.unavailable),
-                        icon = Icons.Filled.Anchor,
+                        icon = FujiIcons.HookMode,
                         tint = iconGrey
                     )
 
@@ -1268,7 +1288,7 @@ private fun InfoCard(autoExpand: Boolean = false) {
                                 else ->
                                     stringResource(R.string.installed) + metaDetail
                             },
-                            icon = Icons.Filled.TableChart,
+                            icon = FujiIcons.Metamodule,
                             tint = iconCyan
                         )
                     }
@@ -1278,7 +1298,7 @@ private fun InfoCard(autoExpand: Boolean = false) {
                         InfoCardItem(
                             label = stringResource(R.string.home_susfs_version),
                             content = "${stringResource(R.string.supported)} | ${homeInfo.suSFSVersion ?: stringResource(R.string.unavailable)} (${homeInfo.suSFSVariant ?: stringResource(R.string.unavailable)})",
-                            icon = painterResource(R.drawable.ic_sus),
+                            icon = FujiIcons.SuSFS,
                             tint = iconLime
                         )
                     }
@@ -1290,7 +1310,7 @@ private fun InfoCard(autoExpand: Boolean = false) {
                         InfoCardItem(
                             label = stringResource(R.string.zygisk_status),
                             content = stringResource(R.string.enabled) + zygiskDetail,
-                            icon = Icons.Filled.Tune,
+                            icon = FujiIcons.Zygisk,
                             tint = iconGrey
                         )
                     }
@@ -1300,7 +1320,7 @@ private fun InfoCard(autoExpand: Boolean = false) {
                 InfoCardItem(
                     label = stringResource(R.string.home_kernel),
                     content = "${homeInfo.unameRelease} (${homeInfo.unameMachine})",
-                    icon = painterResource(R.drawable.ic_linux),
+                    icon = FujiIcons.Kernel,
                     tint = iconCyan
                 )
 
@@ -1308,7 +1328,7 @@ private fun InfoCard(autoExpand: Boolean = false) {
                 InfoCardItem(
                     label = stringResource(R.string.home_android),
                     content = "${Build.VERSION.RELEASE} (${Build.VERSION.SDK_INT})",
-                    icon = Icons.Filled.Android,
+                    icon = FujiIcons.AndroidVersion,
                     tint = iconGreen
                 )
 
@@ -1316,7 +1336,7 @@ private fun InfoCard(autoExpand: Boolean = false) {
                 InfoCardItem(
                     label = stringResource(R.string.home_abi),
                     content = Build.SUPPORTED_ABIS.joinToString(", "),
-                    icon = Icons.Filled.DataObject,
+                    icon = FujiIcons.AbiList,
                     tint = iconPurple
                 )
 
@@ -1324,7 +1344,7 @@ private fun InfoCard(autoExpand: Boolean = false) {
                 InfoCardItem(
                     label = stringResource(R.string.home_selinux_status),
                     content = stringResource(homeInfo.selinuxStatusRes),
-                    icon = Icons.Filled.Security,
+                    icon = FujiIcons.SELinux,
                     tint = iconLavender
                 )
 
@@ -1332,8 +1352,8 @@ private fun InfoCard(autoExpand: Boolean = false) {
                 InfoCardItem(
                     label = stringResource(R.string.home_seccomp_status),
                     content = homeInfo.seccompStatus,
-                    icon = Icons.Filled.FilterAlt,
-                    tint = iconPurple
+                    icon = FujiIcons.Seccomp,
+                    tint = iconBlue
                 )
             }
         }

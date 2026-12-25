@@ -11,6 +11,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
@@ -46,7 +47,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.core.content.edit
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.material3.ListItemDefaults
+import com.fujisu.manager.ui.component.FujiIcons
 import com.maxkeppeker.sheets.core.models.base.Header
 import com.maxkeppeker.sheets.core.models.base.IconSource
 import com.maxkeppeker.sheets.core.models.base.rememberUseCaseState
@@ -832,7 +835,22 @@ private fun AppSettingsCard(
     context: Context,
     isUnrooted: Boolean
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    // Concept A glass panel, matching the Home info card so the theme
+    // tint shows through from behind.
+    val isDarkBg = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isDarkBg) Color.White.copy(alpha = 0.09f)
+                else Color.White.copy(alpha = 0.55f)
+        ),
+        border = BorderStroke(
+            1.dp,
+            if (isDarkBg) Color.White.copy(alpha = 0.16f)
+                else Color.White.copy(alpha = 0.75f)
+        ),
+        shape = RoundedCornerShape(28.dp)
+    ) {
         Column(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -842,7 +860,7 @@ private fun AppSettingsCard(
             }
 
             SwitchItem(
-                icon = Icons.Filled.Update,
+                icon = FujiIcons.CheckUpdates,
                 title = stringResource(R.string.settings_check_update),
                 summary = stringResource(R.string.settings_check_update_summary),
                 checked = checkUpdate,
@@ -891,7 +909,7 @@ private fun AppSettingsCard(
                         onValueChange = onRequireBiometricChange
                     ),
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    leadingContent = { Icon(Icons.Filled.Lock, null) },
+                    leadingContent = { Icon(FujiIcons.AppLock, null) },
                     headlineContent = {
                         Text(
                             text = stringResource(R.string.settings_app_lock),
@@ -953,7 +971,7 @@ private fun AppSettingsCard(
                     .clip(RoundedCornerShape(8.dp))
                     .clickable { navigator.navigate(CustomizationScreenDestination) },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                leadingContent = { Icon(Icons.Filled.Palette, null) },
+                leadingContent = { Icon(FujiIcons.Customize, null) },
                 headlineContent = {
                     Text(
                         text = stringResource(R.string.customization),
@@ -971,7 +989,7 @@ private fun AppSettingsCard(
                     .clip(RoundedCornerShape(8.dp))
                     .clickable { showBottomsheet = true },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                leadingContent = { Icon(Icons.Filled.BugReport, null) },
+                leadingContent = { Icon(FujiIcons.ExportLogs, null) },
                 headlineContent = {
                         Text(
                             text = stringResource(
@@ -1028,7 +1046,7 @@ private fun AppSettingsCard(
                     .clip(RoundedCornerShape(8.dp))
                     .clickable { aboutDialog.show() },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                leadingContent = { Icon(Icons.Filled.ContactPage, null) },
+                leadingContent = { Icon(FujiIcons.About, null) },
                 headlineContent = {
                     Text(
                         text = stringResource(R.string.about),
@@ -1220,6 +1238,11 @@ private fun TopBar(
     scrollBehavior: TopAppBarScrollBehavior? = null,
 ) {
     TopAppBar(
+        colors = TopAppBarDefaults.topAppBarColors(
+            // See Home TopBar: the default surface-token container paints a
+            // white band over the Fuji Dawn lavender background.
+            containerColor = Color.Transparent
+        ),
         title = {
             Text(
                 text = stringResource(R.string.settings),
@@ -1228,7 +1251,9 @@ private fun TopBar(
             )
         },
         windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-        scrollBehavior = scrollBehavior
+        // Keep the scrollBehavior on the content's nestedScroll only; passing it
+        // to the TopAppBar paints a scrolled-state divider visible in light themes.
+        scrollBehavior = null
     )
 }
 

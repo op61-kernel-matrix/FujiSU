@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -51,8 +52,11 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Velocity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.lifecycleScope
 import kotlin.math.abs
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.ramcosta.composedestinations.DestinationsNavHost
 import com.ramcosta.composedestinations.animations.NavHostAnimatedDestinationStyle
@@ -266,62 +270,92 @@ class MainActivity : FragmentActivity() {
 
         setContent { Box(modifier = Modifier.fillMaxSize()) {
             FujiSUTheme(amoledMode = amoledModeState.value, appTheme = appThemeState.value) {
+                // Paint the theme background at the root: the framework window
+                // background (fixed light color) otherwise shows through the
+                // transparent top bar as a stray band in some themes.
+                Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                 var showSplash by remember { mutableStateOf(enableStartupAnimation) }
-                // FujiSU dawn: the logo rises over the horizon — small to full
-                // size — then the home screen fades in. ~1.8s total.
-                var splashScaleTarget by remember { mutableStateOf(0.2f) }
-                val splashScale by animateFloatAsState(
-                    targetValue = splashScaleTarget,
-                    animationSpec = tween(
-                        durationMillis = 1300,
-                        easing = FastOutSlowInEasing
-                    ),
-                    finishedListener = {
-                        showSplash = false
-                    },
-                    label = "splashScale"
-                )
-                val splashAlpha by animateFloatAsState(
-                    targetValue = if (splashScaleTarget > 0.2f) 1f else 0f,
-                    animationSpec = tween(durationMillis = 500),
-                    label = "splashAlpha"
-                )
 
-                LaunchedEffect(appLockState.value) {
-                    if (!appLockState.value && showSplash) {
-                        splashScaleTarget = 1f
+                // Replay the splash every time the activity returns to the
+                // foreground (KSUN-style), not only on cold process starts.
+                val lifecycleOwner = LocalLifecycleOwner.current
+                DisposableEffect(lifecycleOwner) {
+                    var firstStart = true
+                    val observer = LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_START) {
+                            if (firstStart) {
+                                firstStart = false
+                            } else if (enableStartupAnimation) {
+                                showSplash = true
+                            }
+                        }
                     }
+                    lifecycleOwner.lifecycle.addObserver(observer)
+                    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
                 }
 
                 AnimatedContent(
                     targetState = showSplash,
                     transitionSpec = {
-                        fadeIn(animationSpec = tween(180)) togetherWith fadeOut(animationSpec = tween(180))
+                        fadeIn(animationSpec = tween(200)) togetherWith fadeOut(animationSpec = tween(200))
                     },
                     label = "appSplashTransition"
                 ) { isSplashVisible ->
                     if (isSplashVisible) {
+                        // The logo rises small to full size, holds a beat, then
+                        // hands off to the home screen. Animation states live
+                        // inside this branch so every replay starts small again.
+                        var grow by remember { mutableStateOf(false) }
+                        val splashScope = rememberCoroutineScope()
+                        val splashScale by animateFloatAsState(
+                            targetValue = if (grow) 1f else 0.3f,
+                            animationSpec = tween(
+                                durationMillis = 1000,
+                                easing = FastOutSlowInEasing
+                            ),
+                            finishedListener = {
+                                // Hold at full size before the handoff so the
+                                // logo reads clearly before home appears.
+                                splashScope.launch {
+                                    delay(900)
+                                    showSplash = false
+                                }
+                            },
+                            label = "splashScale"
+                        )
+                        val splashAlpha by animateFloatAsState(
+                            targetValue = if (grow) 1f else 0.3f,
+                            animationSpec = tween(durationMillis = 350),
+                            label = "splashAlpha"
+                        )
+
+                        LaunchedEffect(appLockState.value) {
+                            if (!appLockState.value) {
+                                // Cold starts can compose (and finish) the whole
+                                // animation while the system splash still hides
+                                // the window - wait for the first real frame
+                                // before the logo starts growing.
+                                withFrameNanos { }
+                                grow = true
+                            }
+                        }
+
                         Box(
                             modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
                             contentAlignment = Alignment.Center
                         ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_fujisu_logo),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier
-                                        .size(140.dp)
-                                        .graphicsLayer {
-                                            scaleX = splashScale
-                                            scaleY = splashScale
-                                            alpha = splashAlpha
-                                        }
-                                )
-                            }
+                            Icon(
+                                painter = painterResource(R.drawable.ic_fujisu_logo),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .size(140.dp)
+                                    .graphicsLayer {
+                                        scaleX = splashScale
+                                        scaleY = splashScale
+                                        alpha = splashAlpha
+                                    }
+                            )
                         }
                     } else {
                         val navController = rememberNavController()
@@ -421,7 +455,10 @@ class MainActivity : FragmentActivity() {
                         val showBottomBar = when (currentDestination?.route) {
                             FlashScreenDestination.route -> false // Hide for FlashScreenDestination
                             ExecuteModuleActionScreenDestination.route -> false // Hide for ExecuteModuleActionScreen
-                            else -> !isScrollingDown.value && navBarEnabled.value
+                            // Sukisu Nova-style: in the not-installed state the
+                            // manager is a single-screen status page - no bottom
+                            // bar, no settings entry.
+                            else -> fullFeatured && !isScrollingDown.value && navBarEnabled.value
                         }
 
                         Scaffold(
@@ -438,7 +475,8 @@ class MainActivity : FragmentActivity() {
                                     LocalNavBarEnabled provides navBarEnabled
                                 ) {
                                     val visibleDestinations = remember(fullFeatured) {
-                                        BottomBarDestination.entries.filter { fullFeatured || !it.rootRequired }
+                                        if (fullFeatured) BottomBarDestination.entries
+                                        else listOf(BottomBarDestination.Home)
                                     }
 
                                     fun navigateToIndex(index: Int) {
@@ -579,6 +617,7 @@ class MainActivity : FragmentActivity() {
                     }
                 }
             }
+                } // theme-background root Box
 
             AppLockOverlay(amoledModeState.value)
 
