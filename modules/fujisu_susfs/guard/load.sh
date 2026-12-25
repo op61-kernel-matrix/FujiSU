@@ -6,6 +6,11 @@
 # Check-first design: never stacks on a guard the manager already loaded and
 # never replaces a built-in SUSFS - it only fills the gap when nothing else
 # provides SUSFS (pure FujiSU setups without manager autoload).
+#
+# NOTE: ksud executes EVERY file in /data/adb/post-fs-data.d/ at boot,
+# including *.disabled - renaming a foreign autoload script does NOT stop
+# it. Such scripts must be moved out of that directory entirely (we keep
+# them under /data/adb/fujisu_susfs/disabled-scripts/).
 MODDIR=${0%/*}
 MODDIR=${MODDIR%/*}
 . "$MODDIR/fujisu.sh"

@@ -11,6 +11,16 @@ log "post-fs-data start"
 # built-in SUSFS, so it coexists with - never weakens - the manager path.
 sh "$MODDIR/guard/load.sh" >/dev/null 2>&1 || log "guard self-load not available this boot"
 
+# If a foreign loader preloaded the guard, its defaults may hide KSU from
+# manager processes (hide_from_apps=1 -> "Not installed"). The param is
+# live-writable; normalize it so any manager keeps working.
+if guard_active; then
+    hp=/sys/module/susfs_guard_lkm/parameters/hide_from_apps
+    if [ -f "$hp" ] && [ "$(cat "$hp" 2>/dev/null)" != "0" ]; then
+        echo 0 > "$hp" 2>/dev/null && log "normalized hide_from_apps=0 on preloaded guard"
+    fi
+fi
+
 if guard_active; then
     apply_early
     log "early rules applied"
