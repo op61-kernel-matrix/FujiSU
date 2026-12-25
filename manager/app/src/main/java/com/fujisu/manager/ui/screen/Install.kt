@@ -45,6 +45,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.dropUnlessResumed
+import android.widget.Toast
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.maxkeppeker.sheets.core.models.base.Header
 import com.maxkeppeker.sheets.core.models.base.rememberUseCaseState
 import com.maxkeppeler.sheets.list.ListDialog
@@ -69,8 +73,9 @@ import com.fujisu.manager.ui.util.*
 import java.util.Locale
 
 /**
- * FinaSU-style install screen: LKM / AnyKernel3 tabs, glass cards, and a
- * colored FujiSU symbol per method.
+ * FujiSU install screen: LKM / AnyKernel3 tabs, glass cards, and a
+ * colored FujiSU symbol per method. No third-party root-solution built-ins
+ * (zygisk engines, VFS/no-mount redirection) - LKM patching only.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Destination<RootGraph>
@@ -96,6 +101,12 @@ fun InstallScreen(navigator: DestinationsNavigator) {
 
     val onInstall = {
         installMethod?.let { method ->
+            // Late-load is exactly what late-load mode wants; it bypasses the gate below.
+            if (method is InstallMethod.LateLoad) {
+                navigator.navigate(FlashScreenDestination(FlashIt.FlashLateLoad(allowShell)))
+                return@let
+            }
+
             if (Natives.isLateLoadMode && method !is InstallMethod.SelectFile) {
                 return@let
             }
@@ -260,6 +271,11 @@ sealed class InstallMethod {
     data object DirectInstallToInactiveSlot : InstallMethod() {
         override val label: Int
             get() = R.string.install_inactive_slot
+    }
+
+    data object LateLoad : InstallMethod() {
+        override val label: Int
+            get() = R.string.late_load_title
     }
 
     abstract val label: Int
@@ -453,6 +469,19 @@ private fun LkmInstallTab(
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 12.dp)
     )
 
+    // Late-load card: offered when the kernel supports on-demand loading and we
+    // hold a root shell to actually perform it.
+    if (Natives.isLateLoadMode && rootAvailable) {
+        MethodCard(
+            icon = FujiIcons.LateLoad,
+            tint = Color(0xFFEF5350),
+            title = stringResource(R.string.late_load_title),
+            summary = stringResource(R.string.late_load_summary),
+            selected = selectedMethod is InstallMethod.LateLoad,
+            onClick = { onMethodSelected(InstallMethod.LateLoad) }
+        )
+    }
+
     // Patch and save image - always available
     MethodCard(
         icon = FujiIcons.InstallFile,
@@ -549,6 +578,56 @@ private fun LkmInstallTab(
                     onCheckedChange = onEnableAdbChange
                 )
             }
+        }
+    }
+
+    // SUSFS guard card: per-KMI auto-load. The matching guard module for the
+    // detected KMI ships inside the manager; fujisud picks it at boot.
+    if (rootAvailable) {
+        val scope = rememberCoroutineScope()
+        var susfsAutoload by remember { mutableStateOf<Boolean?>(null) }
+        LaunchedEffect(Unit) {
+            susfsAutoload = runCatching { getSusfsAutoLoadEnabled() }.getOrDefault(false)
+        }
+        var susfsBusy by remember { mutableStateOf(false) }
+
+        FujiGlassCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+        ) {
+            SwitchItem(
+                icon = FujiIcons.SusfsShield,
+                title = stringResource(R.string.susfs_autoload_card_title),
+                summary = stringResource(R.string.susfs_autoload_card_summary),
+                checked = susfsAutoload == true,
+                enabled = !susfsBusy,
+                onCheckedChange = { enable ->
+                    scope.launch {
+                        susfsBusy = true
+                        val ok = withContext(Dispatchers.IO) {
+                            runCatching {
+                                if (enable) {
+                                    val fallback = currentKmi.ifBlank { null }
+                                    setSusfsAutoLoadEnabled(true, fallback)
+                                } else {
+                                    setSusfsAutoLoadEnabled(false)
+                                }
+                            }.getOrDefault(false)
+                        }
+                        susfsBusy = false
+                        if (ok) {
+                            susfsAutoload = enable
+                        } else {
+                            Toast.makeText(
+                                context,
+                                R.string.susfs_auto_load_failed,
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }
+                }
+            )
         }
     }
 

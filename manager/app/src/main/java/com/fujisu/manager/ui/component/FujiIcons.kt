@@ -350,6 +350,42 @@ object FujiIcons {
         }
     }
 
+    /** Rocket - load the FujiSU kernel module into the running kernel. */
+    val LateLoad: ImageVector by lazy {
+        materialIcon(name = "FujiLateLoad") {
+            addPath(
+                pathData = path(
+                    "M12,3.4 C14.6,6.2 15.4,9.4 14.6,12.6 L9.4,12.6 C8.6,9.4 9.4,6.2 12,3.4 Z " +
+                    "M12,7.6 m-1.3,0 a1.3,1.3 0 1 0 2.6,0 a1.3,1.3 0 1 0 -2.6,0 " +
+                    "M9.4,12.6 L7.2,15.2 L9.8,14.9 M14.6,12.6 L16.8,15.2 L14.2,14.9 " +
+                    "M10.6,14.9 L11.2,18.4 L12,16.9 L12.8,18.4 L13.4,14.9"
+                ),
+                fill = null,
+                stroke = stroke,
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            )
+        }
+    }
+
+    /** Shield with a check - SUSFS guard module. */
+    val SusfsShield: ImageVector by lazy {
+        materialIcon(name = "FujiSusfsShield") {
+            addPath(
+                pathData = path(
+                    "M12,3.5 L18.5,6 L18.5,11.5 C18.5,15.6 15.8,18.6 12,20.5 C8.2,18.6 5.5,15.6 5.5,11.5 L5.5,6 Z " +
+                    "M9,11.6 L11.2,13.9 L15.2,9.4"
+                ),
+                fill = null,
+                stroke = stroke,
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            )
+        }
+    }
+
     /** Price tag - detected KMI chip. */
     val KmiTag: ImageVector by lazy {
         materialIcon(name = "FujiKmiTag") {

@@ -342,6 +342,23 @@ fun uninstallPermanently(
     return FlashResult(result)
 }
 
+/**
+ * Load the FujiSU kernel module into the running kernel (late-load).
+ * Activates FujiSU immediately without a reboot. KMI is auto-detected
+ * by fujisud; --allow-shell mirrors the install screen's advanced option.
+ */
+fun lateLoadFujiSU(
+    allowShell: Boolean,
+    onStdout: (String) -> Unit, onStderr: (String) -> Unit
+): FlashResult {
+    var cmd = "late-load --package-name ${BuildConfig.APPLICATION_ID}"
+    if (allowShell) {
+        cmd += " --allow-shell"
+    }
+    val result = flashWithIO("${getFujiDaemonPath()} $cmd", onStdout, onStderr)
+    return FlashResult(result)
+}
+
 @Parcelize
 sealed class LkmSelection : Parcelable {
     data class LkmUri(val uri: Uri) : LkmSelection()

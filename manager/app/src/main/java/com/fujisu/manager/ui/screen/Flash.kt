@@ -459,6 +459,8 @@ sealed class FlashIt : Parcelable {
     data object FlashRestore : FlashIt()
 
     data object FlashUninstall : FlashIt()
+
+    data class FlashLateLoad(val allowShell: Boolean = false) : FlashIt()
 }
 
 fun flashIt(
@@ -500,6 +502,8 @@ fun flashIt(
         FlashIt.FlashRestore -> restoreBoot(onStdout, onStderr)
 
         FlashIt.FlashUninstall -> uninstallPermanently(onStdout, onStderr)
+
+        is FlashIt.FlashLateLoad -> lateLoadFujiSU(flashIt.allowShell, onStdout, onStderr)
     }
 }
 

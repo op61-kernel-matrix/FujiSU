@@ -223,6 +223,10 @@
     <string name="susfs_load_summary_loading">Loading the SUSFS guard module.</string>
     <string name="susfs_auto_load">Enable auto load</string>
     <string name="susfs_auto_load_summary">Automatically load the SUSFS module during startup.</string>
+    <string name="late_load_title">Load FujiSU now</string>
+    <string name="late_load_summary">Loads the FujiSU kernel module into the running kernel and finishes module setup without a reboot.</string>
+    <string name="susfs_autoload_card_title">SUSFS guard</string>
+    <string name="susfs_autoload_card_summary">After every boot, automatically load the SUSFS guard module built for the detected kernel KMI.</string>
     <string name="susfs_auto_load_enabled">SUSFS auto-load enabled</string>
     <string name="susfs_auto_load_disabled">SUSFS auto-load disabled</string>
     <string name="susfs_auto_load_failed">Failed to update SUSFS auto-load</string>
