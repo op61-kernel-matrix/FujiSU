@@ -10,7 +10,7 @@ if guard_active; then
         packages=$(awk '$2 >= 10000 {out=out (out ? "," : "") $1} END {print out}' /data/system/packages.list 2>/dev/null)
         [ -n "$packages" ] && susfs set_priority_uid_filter "$packages" >/dev/null 2>&1 || true
     fi
-    write_status "Active" "early load"
+    mode=$(cat "$STATE_DIR/guard_mode" 2>/dev/null); write_status "Active" "${mode:-early load}"
 else
     write_status "Standby" "waiting guard"
 fi

@@ -9,7 +9,8 @@ sleep 8
 if guard_active; then
     apply_late
     log "late rules applied"
-    write_status "Active" "early load"
+    mode=$(cat "$STATE_DIR/guard_mode" 2>/dev/null)
+    write_status "Active" "${mode:-late load}"
 else
     write_status "Standby" "waiting guard"
 fi

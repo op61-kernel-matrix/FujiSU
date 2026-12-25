@@ -6,12 +6,18 @@ ensure_state
 
 log "post-fs-data start"
 
+# Self-load the bundled guard LKM when nothing else provides SUSFS. Check-first:
+# skips silently when the manager autoloaded the guard or the kernel has a
+# built-in SUSFS, so it coexists with - never weakens - the manager path.
+sh "$MODDIR/guard/load.sh" >/dev/null 2>&1 || log "guard self-load not available this boot"
+
 if guard_active; then
     apply_early
     log "early rules applied"
-    write_status "Active" "early load"
+    mode=$(cat "$STATE_DIR/guard_mode" 2>/dev/null)
+    write_status "Active" "${mode:-early load}"
 else
-    log "guard not loaded yet; standby. Enable SUSFS guard in the FujiSU manager."
+    log "guard not loaded; standby"
     write_status "Standby" "waiting guard"
 fi
 

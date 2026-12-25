@@ -27,6 +27,7 @@ log() {
 ensure_state() {
     mkdir -p "$STATE_DIR" "$STATE_DIR/tools" "$RULES_DIR"
     [ -f "$CONFIG" ] || cp "$MODDIR/defaults.conf" "$CONFIG" 2>/dev/null
+    migrate_config
     for f in paths paths_loop maps kstat redirects priority_uids; do
         [ -f "$RULES_DIR/$f.txt" ] || : > "$RULES_DIR/$f.txt"
     done
@@ -35,6 +36,29 @@ ensure_state() {
         cp -f "$MODDIR/tools/susfs" "$BIN" 2>/dev/null
         chmod 0755 "$BIN" 2>/dev/null
     fi
+}
+
+# Append keys introduced by newer module versions to an existing config.
+# Existing user values always win; nothing is ever overwritten.
+migrate_config() {
+    [ -f "$CONFIG" ] || return 0
+    while IFS= read -r line || [ -n "$line" ]; do
+        case "$line" in ''|'#'*) continue ;; esac
+        key=${line%%=*}
+        grep -q "^${key}=" "$CONFIG" 2>/dev/null || printf '%s\n' "$line" >> "$CONFIG" 2>/dev/null
+    done < "$MODDIR/defaults.conf"
+    # Factory defaults that changed between versions: rewrite only when the
+    # stored value still equals the OLD factory value (i.e. untouched by user).
+    while IFS='|' read -r key oldval newval; do
+        cur=$(sed -n "s/^${key}=//p" "$CONFIG" 2>/dev/null | tail -n 1)
+        if [ "$cur" = "$oldval" ]; then
+            sed -i "s|^${key}=.*|${key}=${newval}|" "$CONFIG" 2>/dev/null
+            log "migrated default ${key}: ${oldval} -> ${newval}"
+        fi
+    done <<'MIGRATE'
+priority_uid|0|1
+enable_avc_log_spoofing|1|0
+MIGRATE
 }
 
 get_bool() {
@@ -87,6 +111,8 @@ random_decimal() {
 }
 
 # state|mode|kmi|susfs|shield
+# Also rewrites module.prop's description so ANY KernelSU-lineage manager
+# (KSUN, FinaSU, SukiSU...) shows a live status line on the module card.
 write_status() {
     state=${1:-Standby}
     mode=${2:-guard off}
@@ -101,6 +127,24 @@ write_status() {
     [ -f "$STATE_DIR/shield.active" ] && shield="shield on"
     printf '%s|%s|%s|%s|%s\n' "$state" "$mode" "$kmi" "$susfs_seg" "$shield" > "$STATUS_FILE.tmp" 2>/dev/null \
         && mv -f "$STATUS_FILE.tmp" "$STATUS_FILE" 2>/dev/null
+
+    rel=$(uname -r 2>/dev/null)
+    if guard_active; then
+        desc="FujiSU SUSFS active | ${ver} | kernel ${rel:-unknown}"
+        case "$mode" in
+            guard\ self-load*) desc="loaded FujiSU guard ($kmi) | kernel ${rel:-unknown}" ;;
+            guard\ preloaded*) desc="guard preloaded by manager | kernel ${rel:-unknown}" ;;
+            builtin\ susfs*)   desc="built-in SUSFS kernel | kernel ${rel:-unknown}" ;;
+        esac
+    else
+        desc="standby - guard not loaded | kernel ${rel:-unknown}"
+        case "$state" in
+            Error) desc="ERROR: $mode | kernel ${rel:-unknown}" ;;
+        esac
+    fi
+    [ "$shield" = "shield on" ] && desc="$desc | shielded"
+    # '#' is the sed delimiter: the text contains '-' but never '#' or '&'.
+    sed -i "s#^description=.*#description=$desc#" "$MODDIR/module.prop" 2>/dev/null || true
 }
 
 apply_uname_spoof() {

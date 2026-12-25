@@ -7,7 +7,7 @@ ensure_state
 if guard_active; then
     apply_early
     apply_late
-    write_status "Active" "early load"
+    mode=$(cat "$STATE_DIR/guard_mode" 2>/dev/null); write_status "Active" "${mode:-early load}"
     echo "FujiSU SUSFS: rules re-applied."
     echo "KMI: $(current_kmi)"
     echo "SUSFS: $(susfs_version)"

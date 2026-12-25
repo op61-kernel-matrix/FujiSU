@@ -61,8 +61,14 @@ async function loadStatus() {
   const kernel = syncSh('uname -r').trim();
   const enabled = syncSh(`[ -f ${MODDIR}/disable ] && echo no || echo yes`).trim();
   const features = syncSh(`${SUSFS} show enabled_features 2>/dev/null`).trim();
-  const featureList = features ? features.replace(/[;,]+/g, ', ').replace(/,\s*$/, '') : '-';
-  const counts = syncSh(`total=0; for f in paths paths_loop maps kstat redirects; do n=\\$(sed 's/#.*//' ${RULES}/\\$f.txt 2>/dev/null | grep -cve '^\\s*\\$'); total=\\$((total+n)); done; echo \\$total`).trim();
+  const featureList = features
+    ? features.replace(/CONFIG_KSU_SUSFS_/g, '').toLowerCase().replace(/_/g, ' ').replace(/[;,]+/g, ', ').replace(/,\s*$/, '')
+    : '-';
+  let counts = 0;
+  for (const f of ['paths', 'paths_loop', 'maps', 'kstat', 'redirects']) {
+    const body = syncSh(`cat ${RULES}/${f}.txt 2>/dev/null`);
+    counts += body.split('\n').filter((l) => l.trim() && !l.trim().startsWith('#')).length;
+  }
   const shieldLog = syncSh(`tail -n 1 ${STATE}/bully.log 2>/dev/null`).trim();
   const presented = syncSh(`cat ${STATE}/presented-release 2>/dev/null`).trim();
 
@@ -80,6 +86,7 @@ async function loadStatus() {
   }
 
   const rows = [
+    ['Guard source', s.mode],
     ['Load stage', 'Early, post-fs-data'],
     ['Kernel', kernel],
     ['SUSFS', active ? (s.susfs.replace('SUSFS ', '') + ' / GKI-LKM') : 'not loaded'],
@@ -162,11 +169,11 @@ function renderChecks(results) {
 
 /* ---------------- controls ---------------- */
 async function loadControls() {
-  const cfg = syncSh(`cat ${CONFIG} 2>/dev/null`);
+  const cfg = (syncSh(`cat ${CONFIG} 2>/dev/null`) || '').replace(/\r/g, '');
   const map = {};
   cfg.split('\n').forEach((line) => {
-    const m = line.match(/^([a-z_]+)=(.*)$/);
-    if (m) map[m[1]] = m[2];
+    const m = line.match(/^([a-z_]+)=(.*)$/m);
+    if (m) map[m[1]] = m[2].trim();
   });
   document.querySelectorAll('[data-key]').forEach((el) => {
     el.checked = map[el.dataset.key] === '1';
