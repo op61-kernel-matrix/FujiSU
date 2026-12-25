@@ -63,6 +63,38 @@ KO="$GUARD/lib/susfs_guard_lkm-$KMI.ko"
 [ -s "$KO" ] || { log "missing .ko for $KMI"; write_status "Error" "missing ko $KMI"; exit 1; }
 log "kernel $REL -> guard KMI $KMI ($MODE)"
 
+# --- compose load-time parameters ---
+# This guard build takes its uname spoof via module parameters (the runtime
+# /proc/susfs_uname node does not exist) and hides KSU from app processes by
+# default (hide_from_apps=1 makes managers report "Not installed"), so both
+# are configured right here at insmod time. The guard arms the uname hook at
+# module_init ONLY when BOTH release and version are non-empty, and version
+# contains spaces - passed as one quoted argv (the kernel's param parser
+# honors the embedded double quotes, susfs_insmod forwards argv verbatim).
+ensure_state
+gen_release=""
+gen_version=""
+if get_bool spoof_uname 1 || get_bool custom_spoof_uname 0; then
+    kernel_base=$(uname -r 2>/dev/null | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+')
+    if [ -n "$kernel_base" ]; then
+        build_date=$(getprop ro.build.date 2>/dev/null | tr -s ' ')
+        gen_release="${kernel_base}-${KMI}-$(random_decimal 1 9)-g$(random_decimal 10000000 99999999)-ab$(random_decimal 10000000 99999999)"
+        gen_version="#1 SMP PREEMPT ${build_date:-FujiSU}"
+        if get_bool custom_spoof_uname 0; then
+            rel=$(get_value custom_kernel_release)
+            ver=$(get_value custom_kernel_version)
+            case "$rel" in ''|default) rel=$gen_release ;; esac
+            case "$ver" in ''|default) ver=$gen_version ;; esac
+            gen_release=$rel
+            gen_version=$ver
+        fi
+        # guard buffers are 64 chars + NUL; never exceed them
+        gen_release=$(printf '%s' "$gen_release" | cut -c1-64)
+        gen_version=$(printf '%s' "$gen_version" | cut -c1-64)
+        printf '%s\n' "$gen_release" > "$STATE_DIR/presented-release" 2>/dev/null || true
+    fi
+fi
+
 # --- load with a bounded module_init window ---
 LOAD_TIMEOUT=60
 TIMEOUT_BIN=""
@@ -72,13 +104,28 @@ for candidate in timeout /system/bin/timeout; do
         break
     fi
 done
+# shellcheck disable=SC2086
 if [ -n "$TIMEOUT_BIN" ]; then
     # -p reuses the hook probe map precomputed at install (or probes once).
-    "$TIMEOUT_BIN" "$LOAD_TIMEOUT" "$GUARD/bin/susfs_insmod" -p "$KO" expose_proc=1
+    if [ -n "$gen_release" ]; then
+        "$TIMEOUT_BIN" "$LOAD_TIMEOUT" "$GUARD/bin/susfs_insmod" -p "$KO" \
+            expose_proc=1 hide_from_apps=0 uname_spoof_enabled=Y \
+            "release=$gen_release" "version=\"$gen_version\""
+    else
+        "$TIMEOUT_BIN" "$LOAD_TIMEOUT" "$GUARD/bin/susfs_insmod" -p "$KO" \
+            expose_proc=1 hide_from_apps=0
+    fi
     rc=$?
 else
     log "no timeout utility; loading without a module_init bound"
-    "$GUARD/bin/susfs_insmod" -p "$KO" expose_proc=1
+    if [ -n "$gen_release" ]; then
+        "$GUARD/bin/susfs_insmod" -p "$KO" \
+            expose_proc=1 hide_from_apps=0 uname_spoof_enabled=Y \
+            "release=$gen_release" "version=\"$gen_version\""
+    else
+        "$GUARD/bin/susfs_insmod" -p "$KO" \
+            expose_proc=1 hide_from_apps=0
+    fi
     rc=$?
 fi
 
@@ -94,6 +141,17 @@ if [ "$rc" != 0 ]; then
 fi
 
 log "guard loaded ($MODE): $KMI"
+# Best-effort runtime mirrors (load-time params are authoritative; these
+# cover builds where the params are live-writable).
+GP=/sys/module/susfs_guard_lkm/parameters
+if [ -d "$GP" ]; then
+    echo 0 > "$GP/hide_from_apps" 2>/dev/null || true
+    if [ -n "$gen_release" ]; then
+        echo "$gen_release" > "$GP/release" 2>/dev/null || true
+        echo "$gen_version" > "$GP/version" 2>/dev/null || true
+        echo Y > "$GP/uname_spoof_enabled" 2>/dev/null || true
+    fi
+fi
 printf '%s\n' "guard self-load ($KMI, $MODE)" > "$STATE_DIR/guard_mode" 2>/dev/null || true
 write_status "Active" "guard self-load"
 exit 0

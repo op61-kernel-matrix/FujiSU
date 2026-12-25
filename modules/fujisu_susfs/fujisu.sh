@@ -58,6 +58,7 @@ migrate_config() {
     done <<'MIGRATE'
 priority_uid|0|1
 enable_avc_log_spoofing|1|0
+spoof_cmdline_or_bootconfig|1|0
 MIGRATE
 }
 
@@ -200,12 +201,12 @@ apply_priority_uids() {
 
 apply_early() {
     guard_active || return 1
-    apply_uname_spoof
-
-    if get_bool spoof_cmdline_or_bootconfig 1 && [ -r /proc/bootconfig ]; then
-        fake="$STATE_DIR/fake_bootconfig"
-        sed 's/androidboot\.warranty_bit = "1"/androidboot.warranty_bit = "0"/; s/androidboot\.verifiedbootstate = "orange"/androidboot.verifiedbootstate = "green"/' /proc/bootconfig > "$fake" 2>/dev/null
-        susfs set_cmdline_or_bootconfig "$fake" >/dev/null 2>&1 || true
+    # NOTE: the uname spoof is applied by guard/load.sh at insmod time
+    # (module params release=/uname_spoof_enabled=); this guard build has no
+    # runtime /proc/susfs_uname node. Same for bootconfig - the guard exposes
+    # no runtime node for it, so cmdline spoofing is load-time only elsewhere.
+    if get_bool spoof_cmdline_or_bootconfig 0; then
+        log "note: bootconfig spoof has no runtime interface on this guard; skipped"
     fi
 
     get_bool hide_sus_mnts_for_non_su_procs 1 && susfs hide_sus_mnts_for_non_su_procs 1 >/dev/null 2>&1 || true
