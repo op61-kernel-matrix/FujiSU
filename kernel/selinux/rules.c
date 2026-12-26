@@ -42,7 +42,7 @@ static void reset_avc_cache(u32 seqno)
     selinux_xfrm_notify_policyload();
 }
 
-void apply_kernelsu_rules()
+void apply_fujisu_rules()
 {
     struct selinux_policy *pol, *old_pol;
     struct policydb *db;
@@ -170,7 +170,7 @@ void apply_kernelsu_rules()
     ksu_allow(db, "system_server", KERNEL_SU_DOMAIN, "process", "sigkill");
 
     // Return value ignored: the policy is published either way.
-    ksu_policydb_fixup_len(db, "apply_kernelsu_rules");
+    ksu_policydb_fixup_len(db, "apply_fujisu_rules");
     rcu_assign_pointer(selinux_state.policy, pol);
     synchronize_rcu();
     ksu_destroy_sepolicy(old_pol);

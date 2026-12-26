@@ -63,12 +63,12 @@ __attribute__((no_stack_protector)) void __init ksu_setup_stack_chk_guard()
     __stack_chk_guard = canary;
 }
 
-__attribute__((naked)) int __init kernelsu_init_early(void)
+__attribute__((naked)) int __init fujisu_init_early(void)
 {
     asm("mov x19, x30;\n"
         "bl ksu_setup_stack_chk_guard;\n"
         "mov x30, x19;\n"
-        "b kernelsu_init;\n");
+        "b fujisu_init;\n");
 }
 #define NEED_OWN_STACKPROTECTOR 1
 #else
@@ -93,7 +93,7 @@ bool ksu_bundled = false;
 module_param_named(bundled, ksu_bundled, bool, 0);
 #endif
 
-int __init kernelsu_init(void)
+int __init fujisu_init(void)
 {
 	int ret;
 
@@ -171,7 +171,7 @@ int __init kernelsu_init(void)
 	if (ksu_late_loaded) {
 		pr_info("late load mode, skipping kprobe hooks\n");
 
-		apply_kernelsu_rules();
+		apply_fujisu_rules();
 		cache_sid();
 		setup_ksu_cred();
 
@@ -222,7 +222,7 @@ int __init kernelsu_init(void)
 	return 0;
 }
 
-void __exit kernelsu_exit(void)
+void __exit fujisu_exit(void)
 {
 	// Phase 1: Stop all hooks first to prevent new callbacks
 	ksu_syscall_hook_manager_exit();
@@ -256,14 +256,14 @@ void __exit kernelsu_exit(void)
 }
 
 #if NEED_OWN_STACKPROTECTOR
-module_init(kernelsu_init_early);
+module_init(fujisu_init_early);
 #else
-module_init(kernelsu_init);
+module_init(fujisu_init);
 #endif
-module_exit(kernelsu_exit);
+module_exit(fujisu_exit);
 
 MODULE_LICENSE("GPL");
-MODULE_AUTHOR("weishu");
+MODULE_AUTHOR("Nostalgic");
 MODULE_DESCRIPTION("Android FujiSU");
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 13, 0)
 MODULE_IMPORT_NS("VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver");

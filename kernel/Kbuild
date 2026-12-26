@@ -93,7 +93,7 @@ endif
 
 ccflags-y += -I$(KSU_KERNEL_DIR) -I$(KSU_KERNEL_DIR)/include
 
-# preinit runner: a static nolibc binary embedded into kernelsu, see preinit/.
+# preinit runner: a static nolibc binary embedded into fujisu, see preinit/.
 # It is built against the installed UAPI headers of the target kernel
 # (CONFIG_HEADERS_INSTALL, enabled by gki_defconfig).
 KSU_UAPI_INC := $(objtree)/usr/include
