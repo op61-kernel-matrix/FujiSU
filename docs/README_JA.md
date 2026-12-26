@@ -3,7 +3,7 @@
 ---
 
 <div align="center">
-  <img src="/assets/kernelsu_next.png" width="96" alt="FujiSU Logo">
+  <img src="/assets/fujisu_banner.png" width="96" alt="FujiSU Logo">
 
   <h2>FujiSU</h2>
   <p><strong>Android デバイス向けのカーネルベースの root ソリューション。</strong></p>
@@ -27,7 +27,6 @@
     <a href="/LICENSE">
       <img src="https://img.shields.io/github/license/nostasukisumanager/FujiSU?logo=gnu" alt="GitHub License">
     </a>
-    <a title="Crowdin" target="_blank" href="https://crowdin.com/project/kernelsu-next"><img src="https://badges.crowdin.net/kernelsu-next/localized.svg"></a>
   </p>
 </div>
 
@@ -63,13 +62,13 @@ FujiSU は **4.4 から 6.18** までの Android カーネルをサポートし�
 
 ## 📦 インストール
 
-セットアップ手順については [インストール](https://kernelsu-next.github.io/webpage/pages/installation.html) を参照してください。
+セットアップ手順については [インストール](https://github.com/nostasukisumanager/FujiSU/blob/dev/docs/BUILD.md) を参照してください。
 
 ---
 
 ## 🏅 貢献
 
-- マネージャー向けの翻訳を送信するには [Crowdin](https://crowdin.com/project/kernelsu-next) をご利用ください。
+- Translations for the manager live in `manager/app/src/main/res/values-*/` — pull requests are welcome!
 - セキュリティ問題を報告するには [SECURITY.md](/SECURITY.md) を確認してください。
 
 ---
@@ -98,7 +97,7 @@ FujiSU は **4.4 から 6.18** までの Android カーネルをサポートし�
 - [Magisk](https://github.com/topjohnwu/Magisk) – コア root 実装
 - [Genuine](https://github.com/brevent/genuine/) – APK v2 署名検証
 - [Diamorphine](https://github.com/m0nad/Diamorphine) – Rootkit 技術
-- [FujiSU](https://github.com/tiann/FujiSU) – FujiSU を可能にした元の基盤
+- [KernelSU](https://github.com/tiann/KernelSU) – FujiSU を可能にした元の基盤
 - [Susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu) – FujiSU 向けカーネルレベルの root 隠蔽拡張
 - [Susfs4ksu-lkm](https://github.com/inforcqb/susfs4ksu-lkm) – 読み込み可能なカーネルモジュールとして移植された SUSFS
 

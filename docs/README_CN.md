@@ -3,7 +3,7 @@
 ---
 
 <div align="center">
-  <img src="/assets/kernelsu_next.png" width="96" alt="FujiSU Logo">
+  <img src="/assets/fujisu_banner.png" width="96" alt="FujiSU Logo">
 
   <h2>FujiSU</h2>
   <p><strong>安卓设备基于内核的 Root 方案。</strong></p>
@@ -27,7 +27,6 @@
     <a href="/LICENSE">
       <img src="https://img.shields.io/github/license/nostasukisumanager/FujiSU?logo=gnu" alt="GitHub License">
     </a>
-    <a title="Crowdin" target="_blank" href="https://crowdin.com/project/kernelsu-next"><img src="https://badges.crowdin.net/kernelsu-next/localized.svg"></a>
   </p>
 </div>
 
@@ -63,13 +62,13 @@ FujiSU 支持从 **4.4 到 6.18** 的 Android 内核。
 
 ## 📦 安装
 
-请参考 [安装指南](https://kernelsu-next.github.io/webpage/pages/installation.html) 以获取设置说明。
+请参考 [安装指南](https://github.com/nostasukisumanager/FujiSU/blob/dev/docs/BUILD.md) 以获取设置说明。
 
 ---
 
 ## 🏅 贡献
 
-- 前往 [Crowdin](https://crowdin.com/project/kernelsu-next) 为管理器提交翻译！
+- Translations for the manager live in `manager/app/src/main/res/values-*/` — pull requests are welcome!
 - 有关安全问题的报告，请参见 [SECURITY.md](/SECURITY.md)。
 
 ---
@@ -98,7 +97,7 @@ FujiSU 支持从 **4.4 到 6.18** 的 Android 内核。
 - [Magisk](https://github.com/topjohnwu/Magisk) – 核心 root 实现
 - [Genuine](https://github.com/brevent/genuine/) – APK v2 签名校验
 - [Diamorphine](https://github.com/m0nad/Diamorphine) – rootkit 技术
-- [FujiSU](https://github.com/tiann/FujiSU) – 让 FujiSU 成为可能的原始基础
+- [KernelSU](https://github.com/tiann/KernelSU) – 让 FujiSU 成为可能的原始基础
 - [Susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu) – FujiSU 的内核级 root 隐藏扩展
 - [Susfs4ksu-lkm](https://github.com/inforcqb/susfs4ksu-lkm) – 作为可加载内核模块移植的 SUSFS
 

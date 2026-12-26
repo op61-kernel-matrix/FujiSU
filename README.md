@@ -4,7 +4,7 @@
 
 **A kernel-based root solution for Android — manager, kernel driver and userspace tooling.**
 
-Born from KernelSU-Next, reborn as FujiSU: a universal, kernel-based root solution for Android — not tied to any single device or vendor.
+Born from the KernelSU ecosystem, reborn as FujiSU: a universal, kernel-based root solution for Android — not tied to any single device or vendor.
 
 </div>
 
@@ -35,7 +35,7 @@ FujiSU keeps full compatibility with the KernelSU ecosystem: `/data/adb/modules`
 
 ## Device support
 
-FujiSU is **universal** — it works on any GKI 2.0 device, the same way KernelSU-Next, BakaSU or FinaSU do:
+FujiSU is **universal** — it works on any GKI 2.0 device, no device-specific code, the same as any standard GKI root solution:
 
 | | Support |
 |---|---|
@@ -80,6 +80,6 @@ FujiSU kernels only accept a manager signed with an embedded certificate hash. T
 
 ## License
 
-Kernel driver and userspace are licensed under **GPL-3.0-or-later** (inheriting KernelSU-Next). The manager app follows the upstream KernelSU-Next app license. See `LICENSE` and `kernel/LICENSE`.
+Kernel driver and userspace are licensed under **GPL-3.0-or-later** (inheriting the upstream lineage). The manager app follows the upstream app license. See `LICENSE`, `kernel/LICENSE` and [NOTICE.md](NOTICE.md).
 
-Upstream credit: [KernelSU](https://github.com/tiann/KernelSU) by tiann, and [KernelSU-Next](https://github.com/KernelSU-Next/KernelSU-Next) by rifsxd. FujiSU is a fork and stands on their work.
+Upstream lineage and full attribution: see [NOTICE.md](NOTICE.md). FujiSU is a fork and stands on the upstream projects credited there.

@@ -3,7 +3,7 @@
 ---
 
 <div align="center">
-  <img src="/assets/kernelsu_next.png" width="96" alt="FujiSU Logo">
+  <img src="/assets/fujisu_banner.png" width="96" alt="FujiSU Logo">
 
   <h2>FujiSU</h2>
   <p><strong>โซลูชันรูทบนพื้นฐานเคอร์เนลสำหรับอุปกรณ์ Android</strong></p>
@@ -27,7 +27,6 @@
     <a href="/LICENSE">
       <img src="https://img.shields.io/github/license/nostasukisumanager/FujiSU?logo=gnu" alt="GitHub License">
     </a>
-    <a title="Crowdin" target="_blank" href="https://crowdin.com/project/kernelsu-next"><img src="https://badges.crowdin.net/kernelsu-next/localized.svg"></a>
   </p>
 </div>
 
@@ -63,13 +62,13 @@ FujiSU รองรับเคอร์เนล Android ตั้งแต่ 
 
 ## 📦 การติดตั้ง
 
-โปรดดู [คู่มือการติดตั้ง](https://kernelsu-next.github.io/webpage/pages/installation.html) สำหรับคำแนะนำการตั้งค่า
+โปรดดู [คู่มือการติดตั้ง](https://github.com/nostasukisumanager/FujiSU/blob/dev/docs/BUILD.md) สำหรับคำแนะนำการตั้งค่า
 
 ---
 
 ## 🏅 การมีส่วนร่วม
 
-- ไปที่ [Crowdin](https://crowdin.com/project/kernelsu-next) เพื่อส่งการแปลสำหรับตัวจัดการ!
+- Translations for the manager live in `manager/app/src/main/res/values-*/` — pull requests are welcome!
 - หากต้องการรายงานปัญหาด้านความปลอดภัย โปรดอ่าน [SECURITY.md](/SECURITY.md)
 
 ---
@@ -98,7 +97,7 @@ FujiSU รองรับเคอร์เนล Android ตั้งแต่ 
 - [Magisk](https://github.com/topjohnwu/Magisk) – การใช้งาน root หลัก
 - [Genuine](https://github.com/brevent/genuine/) – การตรวจสอบลายเซ็น APK v2
 - [Diamorphine](https://github.com/m0nad/Diamorphine) – เทคนิค rootkit
-- [FujiSU](https://github.com/tiann/FujiSU) – ฐานดั้งเดิมที่ทำให้ FujiSU เกิดขึ้นได้
+- [KernelSU](https://github.com/tiann/KernelSU) – ฐานดั้งเดิมที่ทำให้ FujiSU เกิดขึ้นได้
 - [Susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu) – ส่วนขยายการปกปิด root ระดับเคอร์เนลสำหรับ FujiSU
 - [Susfs4ksu-lkm](https://github.com/inforcqb/susfs4ksu-lkm) – SUSFS ที่ถูก port เป็นโมดูลเคอร์เนลแบบโหลดได้
 

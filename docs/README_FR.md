@@ -3,7 +3,7 @@
 ---
 
 <div align="center">
-  <img src="/assets/kernelsu_next.png" width="96" alt="FujiSU Logo">
+  <img src="/assets/fujisu_banner.png" width="96" alt="FujiSU Logo">
 
   <h2>FujiSU</h2>
   <p><strong>Une solution root basée sur le noyau pour les appareils Android.</strong></p>
@@ -27,7 +27,6 @@
     <a href="/LICENSE">
       <img src="https://img.shields.io/github/license/nostasukisumanager/FujiSU?logo=gnu" alt="GitHub License">
     </a>
-    <a title="Crowdin" target="_blank" href="https://crowdin.com/project/kernelsu-next"><img src="https://badges.crowdin.net/kernelsu-next/localized.svg"></a>
   </p>
 </div>
 
@@ -63,13 +62,13 @@ FujiSU prend en charge les noyaux Android de **4.4 à 6.18**.
 
 ## 📦 Installation
 
-Consultez le guide d'[Installation](https://kernelsu-next.github.io/webpage/pages/installation.html) pour les instructions de configuration.
+Consultez le guide d'[Installation](https://github.com/nostasukisumanager/FujiSU/blob/dev/docs/BUILD.md) pour les instructions de configuration.
 
 ---
 
 ## 🏅 Contribution
 
-- Rendez-vous sur [Crowdin](https://crowdin.com/project/kernelsu-next) pour soumettre une traduction du gestionnaire !
+- Translations for the manager live in `manager/app/src/main/res/values-*/` — pull requests are welcome!
 - Pour signaler des problèmes de sécurité, veuillez consulter [SECURITY.md](/SECURITY.md).
 
 ---
@@ -98,7 +97,7 @@ Si vous souhaitez soutenir le projet :
 - [Magisk](https://github.com/topjohnwu/Magisk) – Implémentation root centrale
 - [Genuine](https://github.com/brevent/genuine/) – Validation de signature APK v2
 - [Diamorphine](https://github.com/m0nad/Diamorphine) – Techniques de rootkit
-- [FujiSU](https://github.com/tiann/FujiSU) – La base originale qui a rendu FujiSU possible
+- [KernelSU](https://github.com/tiann/KernelSU) – La base originale qui a rendu FujiSU possible
 - [Susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu) – Extension de masquage root au niveau du noyau pour FujiSU
 - [Susfs4ksu-lkm](https://github.com/inforcqb/susfs4ksu-lkm) – SUSFS porté sous forme de module noyau chargement dynamique
 

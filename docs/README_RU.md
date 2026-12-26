@@ -3,7 +3,7 @@
 ---
 
 <div align="center">
-  <img src="/assets/kernelsu_next.png" width="96" alt="FujiSU Logo">
+  <img src="/assets/fujisu_banner.png" width="96" alt="FujiSU Logo">
 
   <h2>FujiSU</h2>
   <p><strong>Решение для root на базе ядра для устройств Android.</strong></p>
@@ -27,7 +27,6 @@
     <a href="/LICENSE">
       <img src="https://img.shields.io/github/license/nostasukisumanager/FujiSU?logo=gnu" alt="GitHub License">
     </a>
-    <a title="Crowdin" target="_blank" href="https://crowdin.com/project/kernelsu-next"><img src="https://badges.crowdin.net/kernelsu-next/localized.svg"></a>
   </p>
 </div>
 
@@ -63,13 +62,13 @@ FujiSU поддерживает ядра Android с **4.4 до 6.18**.
 
 ## 📦 Установка
 
-Пожалуйста, обратитесь к руководству по [установке](https://kernelsu-next.github.io/webpage/pages/installation.html) для получения инструкций.
+Пожалуйста, обратитесь к руководству по [установке](https://github.com/nostasukisumanager/FujiSU/blob/dev/docs/BUILD.md) для получения инструкций.
 
 ---
 
 ## 🏅 Вклад
 
-- Перейдите на [Crowdin](https://crowdin.com/project/kernelsu-next), чтобы отправить перевод для менеджера!
+- Translations for the manager live in `manager/app/src/main/res/values-*/` — pull requests are welcome!
 - Чтобы сообщить о проблемах безопасности, см. [SECURITY.md](/SECURITY.md).
 
 ---
@@ -98,7 +97,7 @@ FujiSU поддерживает ядра Android с **4.4 до 6.18**.
 - [Magisk](https://github.com/topjohnwu/Magisk) – Основная реализация root
 - [Genuine](https://github.com/brevent/genuine/) – Проверка подписи APK v2
 - [Diamorphine](https://github.com/m0nad/Diamorphine) – Техники rootkit
-- [FujiSU](https://github.com/tiann/FujiSU) – Исходная база, благодаря которой стал возможен FujiSU
+- [KernelSU](https://github.com/tiann/KernelSU) – Исходная база, благодаря которой стал возможен FujiSU
 - [Susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu) – Расширение скрытия root уровня ядра для FujiSU
 - [Susfs4ksu-lkm](https://github.com/inforcqb/susfs4ksu-lkm) – SUSFS, портированный как загружаемый модуль ядра
 

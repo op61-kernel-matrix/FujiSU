@@ -3,7 +3,7 @@
 ---
 
 <div align="center">
-  <img src="/assets/kernelsu_next.png" width="96" alt="FujiSU Logo">
+  <img src="/assets/fujisu_banner.png" width="96" alt="FujiSU Logo">
 
   <h2>FujiSU</h2>
   <p><strong>Решение за root, базирано на ядро, за Android устройства.</strong></p>
@@ -27,7 +27,6 @@
     <a href="/LICENSE">
       <img src="https://img.shields.io/github/license/nostasukisumanager/FujiSU?logo=gnu" alt="GitHub License">
     </a>
-    <a title="Crowdin" target="_blank" href="https://crowdin.com/project/kernelsu-next"><img src="https://badges.crowdin.net/kernelsu-next/localized.svg"></a>
   </p>
 </div>
 
@@ -63,13 +62,13 @@ FujiSU поддържа Android ядра от **4.4 до 6.18**.
 
 ## 📦 Инсталация
 
-Моля, вижте [Инструкции за инсталиране](https://kernelsu-next.github.io/webpage/pages/installation.html) за настройки.
+Моля, вижте [Инструкции за инсталиране](https://github.com/nostasukisumanager/FujiSU/blob/dev/docs/BUILD.md) за настройки.
 
 ---
 
 ## 🏅 Принос
 
-- Отидете в [Crowdin](https://crowdin.com/project/kernelsu-next), за да изпратите превод за мениджъра!
+- Translations for the manager live in `manager/app/src/main/res/values-*/` — pull requests are welcome!
 - За докладване на проблеми със сигурността вижте [SECURITY.md](/SECURITY.md).
 
 ---
@@ -98,7 +97,7 @@ FujiSU поддържа Android ядра от **4.4 до 6.18**.
 - [Magisk](https://github.com/topjohnwu/Magisk) – Основна реализация на root
 - [Genuine](https://github.com/brevent/genuine/) – Проверка на APK v2 подпис
 - [Diamorphine](https://github.com/m0nad/Diamorphine) – Техники на rootkit
-- [FujiSU](https://github.com/tiann/FujiSU) – Оригиналната база, която направи FujiSU възможен
+- [KernelSU](https://github.com/tiann/KernelSU) – Оригиналната база, която направи FujiSU възможен
 - [Susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu) – Разширение за скриване на root на ниво ядро за FujiSU
 - [Susfs4ksu-lkm](https://github.com/inforcqb/susfs4ksu-lkm) – SUSFS, портирован като зареждаем модул на ядро
 

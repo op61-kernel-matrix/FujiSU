@@ -3,7 +3,7 @@
 ---
 
 <div align="center">
-  <img src="/assets/kernelsu_next.png" width="96" alt="FujiSU Logo">
+  <img src="/assets/fujisu_banner.png" width="96" alt="FujiSU Logo">
 
   <h2>FujiSU</h2>
   <p><strong>Giải pháp root dựa trên kernel cho thiết bị Android.</strong></p>
@@ -27,7 +27,6 @@
     <a href="/LICENSE">
       <img src="https://img.shields.io/github/license/nostasukisumanager/FujiSU?logo=gnu" alt="GitHub License">
     </a>
-    <a title="Crowdin" target="_blank" href="https://crowdin.com/project/kernelsu-next"><img src="https://badges.crowdin.net/kernelsu-next/localized.svg"></a>
   </p>
 </div>
 
@@ -63,13 +62,13 @@ FujiSU hỗ trợ các kernel Android từ **4.4 đến 6.18**.
 
 ## 📦 Cài đặt
 
-Vui lòng tham khảo hướng dẫn [Cài đặt](https://kernelsu-next.github.io/webpage/pages/installation.html) để biết hướng dẫn thiết lập.
+Vui lòng tham khảo hướng dẫn [Cài đặt](https://github.com/nostasukisumanager/FujiSU/blob/dev/docs/BUILD.md) để biết hướng dẫn thiết lập.
 
 ---
 
 ## 🏅 Đóng góp
 
-- Truy cập [Crowdin](https://crowdin.com/project/kernelsu-next) để gửi bản dịch cho trình quản lý!
+- Translations for the manager live in `manager/app/src/main/res/values-*/` — pull requests are welcome!
 - Để báo cáo các vấn đề bảo mật, vui lòng xem [SECURITY.md](/SECURITY.md).
 
 ---
@@ -98,7 +97,7 @@ Nếu bạn muốn hỗ trợ dự án:
 - [Magisk](https://github.com/topjohnwu/Magisk) – Triển khai root cốt lõi
 - [Genuine](https://github.com/brevent/genuine/) – Xác thực chữ ký APK v2
 - [Diamorphine](https://github.com/m0nad/Diamorphine) – Kỹ thuật rootkit
-- [FujiSU](https://github.com/tiann/FujiSU) – Nền tảng gốc khiến FujiSU trở nên khả thi
+- [KernelSU](https://github.com/tiann/KernelSU) – Nền tảng gốc khiến FujiSU trở nên khả thi
 - [Susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu) – Tiện ích ẩn root ở cấp kernel cho FujiSU
 - [Susfs4ksu-lkm](https://github.com/inforcqb/susfs4ksu-lkm) – SUSFS được port sang dạng mô-đun kernel có thể tải
 

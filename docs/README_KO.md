@@ -3,7 +3,7 @@
 ---
 
 <div align="center">
-  <img src="/assets/kernelsu_next.png" width="96" alt="FujiSU Logo">
+  <img src="/assets/fujisu_banner.png" width="96" alt="FujiSU Logo">
 
   <h2>FujiSU</h2>
   <p><strong>Android 기기를 위한 커널 기반 루트 솔루션입니다.</strong></p>
@@ -27,7 +27,6 @@
     <a href="/LICENSE">
       <img src="https://img.shields.io/github/license/nostasukisumanager/FujiSU?logo=gnu" alt="GitHub License">
     </a>
-    <a title="Crowdin" target="_blank" href="https://crowdin.com/project/kernelsu-next"><img src="https://badges.crowdin.net/kernelsu-next/localized.svg"></a>
   </p>
 </div>
 
@@ -63,13 +62,13 @@ FujiSU는 **4.4부터 6.18까지**의 Android 커널을 지원합니다.
 
 ## 📦 설치
 
-설치 절차는 [설치 가이드](https://kernelsu-next.github.io/webpage/pages/installation.html)를 참조하세요.
+설치 절차는 [설치 가이드](https://github.com/nostasukisumanager/FujiSU/blob/dev/docs/BUILD.md)를 참조하세요.
 
 ---
 
 ## 🏅 기여
 
-- 관리자의 번역을 제출하려면 [Crowdin](https://crowdin.com/project/kernelsu-next)으로 이동하세요!
+- Translations for the manager live in `manager/app/src/main/res/values-*/` — pull requests are welcome!
 - 보안 이슈를 보고하려면 [SECURITY.md](/SECURITY.md)를 확인하세요.
 
 ---
@@ -98,7 +97,7 @@ FujiSU는 **4.4부터 6.18까지**의 Android 커널을 지원합니다.
 - [Magisk](https://github.com/topjohnwu/Magisk) – 핵심 루트 구현
 - [Genuine](https://github.com/brevent/genuine/) – APK v2 서명 검증
 - [Diamorphine](https://github.com/m0nad/Diamorphine) – Rootkit 기법
-- [FujiSU](https://github.com/tiann/FujiSU) – FujiSU를 가능하게 한 원본 기반
+- [KernelSU](https://github.com/tiann/KernelSU) – FujiSU를 가능하게 한 원본 기반
 - [Susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu) – FujiSU용 커널 수준 루트 은폐 확장
 - [Susfs4ksu-lkm](https://github.com/inforcqb/susfs4ksu-lkm) – 로드 가능한 커널 모듈로 포팅된 SUSFS
 

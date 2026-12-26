@@ -3,7 +3,7 @@
 ---
 
 <div align="center">
-  <img src="/assets/kernelsu_next.png" width="96" alt="FujiSU Logo">
+  <img src="/assets/fujisu_banner.png" width="96" alt="FujiSU Logo">
 
   <h2>FujiSU</h2>
   <p><strong>Uma solução de root baseada em kernel para dispositivos Android.</strong></p>
@@ -27,7 +27,6 @@
     <a href="/LICENSE">
       <img src="https://img.shields.io/github/license/nostasukisumanager/FujiSU?logo=gnu" alt="GitHub License">
     </a>
-    <a title="Crowdin" target="_blank" href="https://crowdin.com/project/kernelsu-next"><img src="https://badges.crowdin.net/kernelsu-next/localized.svg"></a>
   </p>
 </div>
 
@@ -63,13 +62,13 @@ O FujiSU suporta kernels Android de **4.4 até 6.18**.
 
 ## 📦 Instalação
 
-Consulte o guia de [Instalação](https://kernelsu-next.github.io/webpage/pages/installation.html) para obter instruções de configuração.
+Consulte o guia de [Instalação](https://github.com/nostasukisumanager/FujiSU/blob/dev/docs/BUILD.md) para obter instruções de configuração.
 
 ---
 
 ## 🏅 Contribuição
 
-- Acesse nosso [Crowdin](https://crowdin.com/project/kernelsu-next) para enviar uma tradução para o gerenciador!
+- Translations for the manager live in `manager/app/src/main/res/values-*/` — pull requests are welcome!
 - Para relatar problemas de segurança, consulte [SECURITY.md](/SECURITY.md).
 
 ---
@@ -98,7 +97,7 @@ Se você quiser apoiar o projeto:
 - [Magisk](https://github.com/topjohnwu/Magisk) – Implementação central do root
 - [Genuine](https://github.com/brevent/genuine/) – Validação de assinatura APK v2
 - [Diamorphine](https://github.com/m0nad/Diamorphine) – Técnicas de rootkit
-- [FujiSU](https://github.com/tiann/FujiSU) – A base original que tornou o FujiSU possível
+- [KernelSU](https://github.com/tiann/KernelSU) – A base original que tornou o FujiSU possível
 - [Susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu) – Extensão de ocultação do root em nível de kernel para FujiSU
 - [Susfs4ksu-lkm](https://github.com/inforcqb/susfs4ksu-lkm) – SUSFS portado como módulo de kernel carregável
 

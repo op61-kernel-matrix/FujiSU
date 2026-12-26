@@ -72,8 +72,8 @@ mod android {
 
     pub const KSU_BACKUP_DIR: &str = WORKING_DIR;
     pub const KSU_BACKUP_FILE_PREFIX: &str = "fujisu_backup_";
-    /// Legacy prefix from the KernelSU-Next lineage. Only ever read, never
-    /// written, so stock backups made by other managers keep resolving.
+    /// Legacy prefix from other KernelSU-lineage managers. Only ever read,
+    /// never written, so their stock backups keep resolving.
     pub const LEGACY_BACKUP_FILE_PREFIX: &str = "ksun_backup_";
     pub const BACKUP_FILENAME: &str = "stock_image.sha1";
 }

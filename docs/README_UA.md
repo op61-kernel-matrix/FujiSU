@@ -3,7 +3,7 @@
 ---
 
 <div align="center">
-  <img src="/assets/kernelsu_next.png" width="96" alt="FujiSU Logo">
+  <img src="/assets/fujisu_banner.png" width="96" alt="FujiSU Logo">
 
   <h2>FujiSU</h2>
   <p><strong>Рішення для root на базі ядра для пристроїв Android.</strong></p>
@@ -27,7 +27,6 @@
     <a href="/LICENSE">
       <img src="https://img.shields.io/github/license/nostasukisumanager/FujiSU?logo=gnu" alt="GitHub License">
     </a>
-    <a title="Crowdin" target="_blank" href="https://crowdin.com/project/kernelsu-next"><img src="https://badges.crowdin.net/kernelsu-next/localized.svg"></a>
   </p>
 </div>
 
@@ -63,13 +62,13 @@ FujiSU підтримує ядра Android з **4.4 до 6.18**.
 
 ## 📦 Встановлення
 
-Будь ласка, зверніться до посібника з [встановлення](https://kernelsu-next.github.io/webpage/pages/installation.html) для отримання інструкцій.
+Будь ласка, зверніться до посібника з [встановлення](https://github.com/nostasukisumanager/FujiSU/blob/dev/docs/BUILD.md) для отримання інструкцій.
 
 ---
 
 ## 🏅 Участь
 
-- Перейдіть на [Crowdin](https://crowdin.com/project/kernelsu-next), щоб надіслати переклад для менеджера!
+- Translations for the manager live in `manager/app/src/main/res/values-*/` — pull requests are welcome!
 - Щоб повідомити про проблеми безпеки, дивіться [SECURITY.md](/SECURITY.md).
 
 ---
@@ -98,7 +97,7 @@ FujiSU підтримує ядра Android з **4.4 до 6.18**.
 - [Magisk](https://github.com/topjohnwu/Magisk) – Основна реалізація root
 - [Genuine](https://github.com/brevent/genuine/) – Перевірка підпису APK v2
 - [Diamorphine](https://github.com/m0nad/Diamorphine) – Техніки rootkit
-- [FujiSU](https://github.com/tiann/FujiSU) – Оригінальна база, завдяки якій став можливий FujiSU
+- [KernelSU](https://github.com/tiann/KernelSU) – Оригінальна база, завдяки якій став можливий FujiSU
 - [Susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu) – Розширення приховування root на рівні ядра для FujiSU
 - [Susfs4ksu-lkm](https://github.com/inforcqb/susfs4ksu-lkm) – SUSFS, портований як завантажуваний модуль ядра
 

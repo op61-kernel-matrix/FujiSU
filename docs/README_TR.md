@@ -3,7 +3,7 @@
 ---
 
 <div align="center">
-  <img src="/assets/kernelsu_next.png" width="96" alt="FujiSU Logo">
+  <img src="/assets/fujisu_banner.png" width="96" alt="FujiSU Logo">
 
   <h2>FujiSU</h2>
   <p><strong>Android cihazlar için çekirdek tabanlı bir root çözümüdür.</strong></p>
@@ -27,7 +27,6 @@
     <a href="/LICENSE">
       <img src="https://img.shields.io/github/license/nostasukisumanager/FujiSU?logo=gnu" alt="GitHub License">
     </a>
-    <a title="Crowdin" target="_blank" href="https://crowdin.com/project/kernelsu-next"><img src="https://badges.crowdin.net/kernelsu-next/localized.svg"></a>
   </p>
 </div>
 
@@ -63,13 +62,13 @@ FujiSU, **4.4 ile 6.18** arasındaki Android çekirdeklerini destekler.
 
 ## 📦 Kurulum
 
-Kurulum talimatları için [Kurulum Kılavuzu](https://kernelsu-next.github.io/webpage/pages/installation.html) sayfasına bakınız.
+Kurulum talimatları için [Kurulum Kılavuzu](https://github.com/nostasukisumanager/FujiSU/blob/dev/docs/BUILD.md) sayfasına bakınız.
 
 ---
 
 ## 🏅 Katkı
 
-- Yönetici için çeviri göndermek için [Crowdin](https://crowdin.com/project/kernelsu-next) adresine gidin!
+- Translations for the manager live in `manager/app/src/main/res/values-*/` — pull requests are welcome!
 - Güvenlik açıklarını bildirmek için lütfen [SECURITY.md](/SECURITY.md) dosyasına bakınız.
 
 ---
@@ -98,7 +97,7 @@ Projeyi desteklemek isterseniz:
 - [Magisk](https://github.com/topjohnwu/Magisk) – Temel root uygulaması
 - [Genuine](https://github.com/brevent/genuine/) – APK v2 imza doğrulaması
 - [Diamorphine](https://github.com/m0nad/Diamorphine) – Rootkit teknikleri
-- [FujiSU](https://github.com/tiann/FujiSU) – FujiSU'in mümkün olmasını sağlayan orijinal temel
+- [KernelSU](https://github.com/tiann/KernelSU) – FujiSU'in mümkün olmasını sağlayan orijinal temel
 - [Susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu) – FujiSU için çekirdek seviyesinde root gizleme eklentisi
 - [Susfs4ksu-lkm](https://github.com/inforcqb/susfs4ksu-lkm) – Yüklenebilir çekirdek modülü olarak taşınan SUSFS
 

@@ -3,7 +3,7 @@
 ---
 
 <div align="center">
-  <img src="/assets/kernelsu_next.png" width="96" alt="FujiSU Logo">
+  <img src="/assets/fujisu_banner.png" width="96" alt="FujiSU Logo">
 
   <h2>FujiSU</h2>
   <p><strong>Una solución root basada en el kernel para dispositivos Android.</strong></p>
@@ -27,7 +27,6 @@
     <a href="/LICENSE">
       <img src="https://img.shields.io/github/license/nostasukisumanager/FujiSU?logo=gnu" alt="GitHub License">
     </a>
-    <a title="Crowdin" target="_blank" href="https://crowdin.com/project/kernelsu-next"><img src="https://badges.crowdin.net/kernelsu-next/localized.svg"></a>
   </p>
 </div>
 
@@ -63,13 +62,13 @@ FujiSU admite kernels de Android desde **4.4 hasta 6.18**.
 
 ## 📦 Instalación
 
-Consulta la guía de [Instalación](https://kernelsu-next.github.io/webpage/pages/installation.html) para obtener instrucciones de configuración.
+Consulta la guía de [Instalación](https://github.com/nostasukisumanager/FujiSU/blob/dev/docs/BUILD.md) para obtener instrucciones de configuración.
 
 ---
 
 ## 🏅 Contribución
 
-- Visita [Crowdin](https://crowdin.com/project/kernelsu-next) para enviar una traducción del gestor.
+- Translations for the manager live in `manager/app/src/main/res/values-*/` — pull requests are welcome!
 - Para informar sobre problemas de seguridad, consulta [SECURITY.md](/SECURITY.md).
 
 ---
@@ -98,7 +97,7 @@ Si quieres apoyar el proyecto:
 - [Magisk](https://github.com/topjohnwu/Magisk) – Implementación principal de root
 - [Genuine](https://github.com/brevent/genuine/) – Validación de la firma APK v2
 - [Diamorphine](https://github.com/m0nad/Diamorphine) – Técnicas de rootkit
-- [FujiSU](https://github.com/tiann/FujiSU) – La base original que hizo posible FujiSU
+- [KernelSU](https://github.com/tiann/KernelSU) – La base original que hizo posible FujiSU
 - [Susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu) – Extensión de ocultación de root a nivel de kernel para FujiSU
 - [Susfs4ksu-lkm](https://github.com/inforcqb/susfs4ksu-lkm) – SUSFS portado como módulo de kernel cargable
 

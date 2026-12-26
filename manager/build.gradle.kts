@@ -65,7 +65,7 @@ val managerVersionName by extra(getVersionName())
 
 fun getGitDescribe(): String {
     // FujiSU releases are tagged "fujisu-v1.0.0" style. That namespace can never
-    // collide with upstream KernelSU-Next tags (v1.x/v3.x) inherited in history,
+    // collide with upstream tags (v1.x/v3.x) inherited in history,
     // so a describe hit always means one of OUR releases. Without a tag we report
     // the base product version — never a bare commit hash.
     val describe = runGit("describe", "--tags", "--match", "fujisu-v*")

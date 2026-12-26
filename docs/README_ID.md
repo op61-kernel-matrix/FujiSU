@@ -3,7 +3,7 @@
 ---
 
 <div align="center">
-  <img src="/assets/kernelsu_next.png" width="96" alt="FujiSU Logo">
+  <img src="/assets/fujisu_banner.png" width="96" alt="FujiSU Logo">
 
   <h2>FujiSU</h2>
   <p><strong>Solusi root berbasis kernel untuk perangkat Android.</strong></p>
@@ -27,7 +27,6 @@
     <a href="/LICENSE">
       <img src="https://img.shields.io/github/license/nostasukisumanager/FujiSU?logo=gnu" alt="GitHub License">
     </a>
-    <a title="Crowdin" target="_blank" href="https://crowdin.com/project/kernelsu-next"><img src="https://badges.crowdin.net/kernelsu-next/localized.svg"></a>
   </p>
 </div>
 
@@ -63,13 +62,13 @@ FujiSU mendukung kernel Android dari **4.4 hingga 6.18**.
 
 ## 📦 Instalasi
 
-Silakan merujuk ke panduan [Instalasi](https://kernelsu-next.github.io/webpage/pages/installation.html) untuk instruksi penyiapan.
+Silakan merujuk ke panduan [Instalasi](https://github.com/nostasukisumanager/FujiSU/blob/dev/docs/BUILD.md) untuk instruksi penyiapan.
 
 ---
 
 ## 🏅 Kontribusi
 
-- Buka [Crowdin](https://crowdin.com/project/kernelsu-next) untuk mengirim terjemahan untuk manajer!
+- Translations for the manager live in `manager/app/src/main/res/values-*/` — pull requests are welcome!
 - Untuk melaporkan masalah keamanan, lihat [SECURITY.md](/SECURITY.md).
 
 ---
@@ -98,7 +97,7 @@ Jika Anda ingin mendukung proyek ini:
 - [Magisk](https://github.com/topjohnwu/Magisk) – Implementasi root inti
 - [Genuine](https://github.com/brevent/genuine/) – Validasi tanda tangan APK v2
 - [Diamorphine](https://github.com/m0nad/Diamorphine) – Teknik rootkit
-- [FujiSU](https://github.com/tiann/FujiSU) – Basis asli yang membuat FujiSU mungkin terjadi
+- [KernelSU](https://github.com/tiann/KernelSU) – Basis asli yang membuat FujiSU mungkin terjadi
 - [Susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu) – Ekstensi penyembunyian root level kernel untuk FujiSU
 - [Susfs4ksu-lkm](https://github.com/inforcqb/susfs4ksu-lkm) – SUSFS yang diporting sebagai modul kernel yang dapat dimuat
 
