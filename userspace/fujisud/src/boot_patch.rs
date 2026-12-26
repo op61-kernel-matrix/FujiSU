@@ -22,7 +22,9 @@ use crate::feature_id::{FeatureId, parse_feature_id};
 #[cfg(target_os = "android")]
 mod android {
     use super::Result;
-    pub(super) use crate::defs::{BACKUP_FILENAME, KSU_BACKUP_DIR, KSU_BACKUP_FILE_PREFIX};
+    pub(super) use crate::defs::{
+        BACKUP_FILENAME, KSU_BACKUP_DIR, KSU_BACKUP_FILE_PREFIX, LEGACY_BACKUP_FILE_PREFIX,
+    };
     use android_bootimg::cpio::{Cpio, CpioEntry};
     use anyhow::{Context, anyhow, bail, ensure};
     use regex_lite::Regex;
@@ -158,6 +160,7 @@ mod android {
     pub(super) fn clean_backup(sha1: &str) -> Result<()> {
         println!("- Clean up backup");
         let backup_name = format!("{KSU_BACKUP_FILE_PREFIX}{sha1}");
+        let legacy_name = format!("{LEGACY_BACKUP_FILE_PREFIX}{sha1}");
         let dir = std::fs::read_dir(KSU_BACKUP_DIR)?;
         for entry in dir.flatten() {
             let path = entry.path();
@@ -166,8 +169,9 @@ mod android {
             }
             if let Some(name) = path.file_name() {
                 let name = name.to_string_lossy().to_string();
-                if name != backup_name
-                    && name.starts_with(KSU_BACKUP_FILE_PREFIX)
+                let is_backup = name.starts_with(KSU_BACKUP_FILE_PREFIX)
+                    || name.starts_with(LEGACY_BACKUP_FILE_PREFIX);
+                if name != backup_name && name != legacy_name && is_backup
                     && std::fs::remove_file(path).is_ok()
                 {
                     println!("- removed {name}");
@@ -1038,6 +1042,12 @@ pub fn restore(args: BootRestoreArgs) -> Result<()> {
         let sha = sha.trim();
         let backup_path =
             PathBuf::from(KSU_BACKUP_DIR).join(format!("{KSU_BACKUP_FILE_PREFIX}{sha}"));
+        let backup_path = if backup_path.is_file() {
+            backup_path
+        } else {
+            // Fall back to a backup written by a KernelSU-lineage manager.
+            PathBuf::from(KSU_BACKUP_DIR).join(format!("{LEGACY_BACKUP_FILE_PREFIX}{sha}"))
+        };
         if backup_path.is_file() {
             println!("- Using backup file {}", backup_path.display());
             stock_boot = Some(backup_path);

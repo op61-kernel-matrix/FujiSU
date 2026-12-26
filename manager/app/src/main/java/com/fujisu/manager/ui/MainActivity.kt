@@ -277,7 +277,7 @@ class MainActivity : FragmentActivity() {
                 var showSplash by remember { mutableStateOf(enableStartupAnimation) }
 
                 // Replay the splash every time the activity returns to the
-                // foreground (KSUN-style), not only on cold process starts.
+                // foreground, not only on cold process starts.
                 val lifecycleOwner = LocalLifecycleOwner.current
                 DisposableEffect(lifecycleOwner) {
                     var firstStart = true
@@ -455,9 +455,8 @@ class MainActivity : FragmentActivity() {
                         val showBottomBar = when (currentDestination?.route) {
                             FlashScreenDestination.route -> false // Hide for FlashScreenDestination
                             ExecuteModuleActionScreenDestination.route -> false // Hide for ExecuteModuleActionScreen
-                            // Sukisu Nova-style: in the not-installed state the
-                            // manager is a single-screen status page - no bottom
-                            // bar, no settings entry.
+                            // Not-installed state is a single-screen status
+                            // page - no bottom bar, no settings entry.
                             else -> fullFeatured && !isScrollingDown.value && navBarEnabled.value
                         }
 

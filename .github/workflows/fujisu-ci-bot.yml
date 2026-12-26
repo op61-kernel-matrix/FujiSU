@@ -2,8 +2,8 @@ name: FujiSU CI Bot
 
 # Watches KernelSU-Next upstream. Every new upstream CI commit triggers a
 # matching FujiSU CI build, and the resulting (normal + spoofed) APKs are
-# posted to the FujiSU Telegram channel by FujiSU Bot — same card layout as
-# the KSUN CI channel: title + #ci code + copyable commit block.
+# posted to the FujiSU Telegram channel by FujiSU Bot — card layout:
+# title + #ci code + copyable commit block.
 
 on:
   schedule:

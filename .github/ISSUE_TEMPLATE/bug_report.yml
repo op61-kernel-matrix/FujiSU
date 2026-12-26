@@ -61,8 +61,8 @@ body:
           - Device:
           - OS Version:
           - Kernel Version:
-          - KSUN Driver Version:
-          - KSUN Manager Version:
+          - FujiSU Driver Version:
+          - FujiSU Manager Version:
     validations:
         required: true
 
