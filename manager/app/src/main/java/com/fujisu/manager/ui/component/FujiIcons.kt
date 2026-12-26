@@ -402,4 +402,21 @@ object FujiIcons {
             )
         }
     }
+
+    /** Arrow into an open tray - download firmware image. */
+    val Download: ImageVector by lazy {
+        materialIcon(name = "FujiDownload") {
+            addPath(
+                pathData = path(
+                    "M12,4 L12,14 M7.5,9.8 L12,14.3 L16.5,9.8 " +
+                    "M4.5,16.3 L4.5,19.5 L19.5,19.5 L19.5,16.3"
+                ),
+                fill = null,
+                stroke = stroke,
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            )
+        }
+    }
 }

@@ -97,7 +97,90 @@ fun InstallScreen(navigator: DestinationsNavigator) {
     var allowShell by rememberSaveable { mutableStateOf(false) }
     var enableAdb by rememberSaveable { mutableStateOf(false) }
 
+    // "Download a file and patch": set when the user confirms the URL dialog,
+    // cleared when the completed download has been handed to the extractor.
+    var awaitingDownload by rememberSaveable { mutableStateOf(false) }
+
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val urlDialog = rememberCustomDialog { dismiss ->
+        var url by rememberSaveable { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { dismiss() },
+            title = { Text(stringResource(R.string.download_url_title)) },
+            text = {
+                Column {
+                    Text(
+                        text = stringResource(R.string.download_url_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = url,
+                        onValueChange = { url = it },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = url.trim().startsWith("http"),
+                    onClick = {
+                        val target = url.trim()
+                        dismiss()
+                        download(
+                            context,
+                            target,
+                            target.substringAfterLast('/').ifBlank { "fujisu-firmware.zip" },
+                            context.getString(R.string.download_and_patch)
+                        )
+                        awaitingDownload = true
+                        Toast.makeText(context, R.string.download_started, Toast.LENGTH_LONG)
+                            .show()
+                    }
+                ) { Text(stringResource(R.string.download_url_start)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { dismiss() }) {
+                    Text(stringResource(R.string.download_url_cancel))
+                }
+            }
+        )
+    }
+
+    // Firmware download finished: pull boot / init_boot out of the archive and
+    // go straight to the patch screen with the extracted image.
+    DownloadListener(context) { uri ->
+        if (!awaitingDownload) return@DownloadListener
+        awaitingDownload = false
+        Toast.makeText(context, R.string.download_extracting, Toast.LENGTH_LONG).show()
+        scope.launch {
+            val img = withContext(Dispatchers.IO) { extractBootImageFromZip(uri) }
+            if (img != null) {
+                installMethod = InstallMethod.SelectFile(
+                    Uri.fromFile(img),
+                    summary = img.name
+                )
+                navigator.navigate(
+                    FlashScreenDestination(
+                        FlashIt.FlashBoot(
+                            boot = Uri.fromFile(img),
+                            lkm = lkmSelection,
+                            ota = false,
+                            allowShell = allowShell,
+                            enableAdb = enableAdb
+                        )
+                    )
+                )
+            } else {
+                Toast.makeText(context, R.string.download_extract_failed, Toast.LENGTH_LONG)
+                    .show()
+            }
+        }
+    }
 
     val onInstall = {
         installMethod?.let { method ->
@@ -224,6 +307,9 @@ fun InstallScreen(navigator: DestinationsNavigator) {
                 LkmInstallTab(
                     selectedMethod = installMethod,
                     onMethodSelected = { installMethod = it },
+                    onDownloadClick = { urlDialog.show() },
+                    onLkmUpload = onLkmUpload,
+                    lkmFileName = (lkmSelection as? LkmSelection.LkmUri)?.uri?.lastPathSegment,
                     advancedOptionsShown = advancedOptionsShown,
                     onToggleAdvanced = { advancedOptionsShown = !advancedOptionsShown },
                     allowShell = allowShell,
@@ -406,6 +492,9 @@ private fun Modifier.alphaCompat(enabled: Boolean): Modifier =
 private fun LkmInstallTab(
     selectedMethod: InstallMethod?,
     onMethodSelected: (InstallMethod) -> Unit,
+    onDownloadClick: () -> Unit,
+    onLkmUpload: () -> Unit,
+    lkmFileName: String?,
     advancedOptionsShown: Boolean,
     onToggleAdvanced: () -> Unit,
     allowShell: Boolean,
@@ -495,6 +584,28 @@ private fun LkmInstallTab(
             })
         }
     )
+
+    // Download a full OTA / factory image and patch the boot image inside it.
+    MethodCard(
+        icon = FujiIcons.Download,
+        tint = Color(0xFF26C6DA),
+        title = stringResource(R.string.download_and_patch),
+        summary = stringResource(R.string.download_and_patch_summary),
+        selected = false,
+        onClick = onDownloadClick
+    )
+
+    // Local LKM override, surfaced as a row like the other methods.
+    if (kernelVersion.isGKI()) {
+        MethodCard(
+            icon = Icons.Filled.FileUpload,
+            tint = Color(0xFF7E57C2),
+            title = stringResource(R.string.install_local_lkm),
+            summary = lkmFileName ?: stringResource(R.string.install_local_lkm_summary),
+            selected = lkmFileName != null,
+            onClick = onLkmUpload
+        )
+    }
 
     val lkmGated = Natives.isLateLoadMode
     if (rootAvailable && !lkmGated && kernelVersion.isGKI()) {

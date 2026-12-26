@@ -524,6 +524,91 @@ fun flashAnyKernelZip(
     }
 }
 
+private const val PAYLOAD_DUMPER = "/data/adb/ksu/bin/payload-dumper"
+
+/**
+ * Extract a boot / init_boot / vendor_boot image from a downloaded full OTA
+ * zip (payload.bin) or factory image zip (plain partition images). Returns
+ * the extracted image file, or null when the archive has no recognizable
+ * boot image. Extraction of payload zips runs the bundled payload-dumper
+ * (shipped inside fujisud, extracted to the tools dir at boot).
+ */
+suspend fun extractBootImageFromZip(
+    zipUri: Uri,
+    onLog: (String) -> Unit = {}
+): File? = withContext(Dispatchers.IO) {
+    val resolver = fujiApp.contentResolver
+    val tmpZip = File(fujiApp.cacheDir, "fujisu-ota-${SystemClock.uptimeMillis()}.zip")
+    runCatching {
+        resolver.openInputStream(zipUri)?.use { input ->
+            tmpZip.outputStream().use { output -> input.copyTo(output) }
+        }
+    }.getOrNull() ?: return@withContext null
+
+    try {
+        val entryNames = runCatching {
+            ZipFile(tmpZip).use { zip ->
+                zip.entries().asSequence().map { it.name }.toList()
+            }
+        }.getOrNull() ?: return@withContext null
+
+        fun findEntry(vararg simple: String): String? {
+            val lower = entryNames.map { it.lowercase(Locale.US) }
+            return simple.firstNotNullOfOrNull { img ->
+                entryNames.firstOrNull { it.equals(img, true) }
+                    ?: entryNames.getOrNull(lower.indexOfFirst { it.endsWith("/" + img.lowercase(Locale.US)) })
+            }
+        }
+
+        // Pass 1: factory-image style archives carry plain partition images.
+        val directEntry = findEntry("init_boot.img", "boot.img", "vendor_boot.img")
+        if (directEntry != null) {
+            val imgName = directEntry.substringAfterLast('/')
+            val out = File(fujiApp.cacheDir, "fujisu-img-$imgName")
+            ZipFile(tmpZip).use { zip ->
+                zip.getInputStream(zip.getEntry(directEntry)).use { input ->
+                    out.outputStream().use { output -> input.copyTo(output) }
+                }
+            }
+            onLog("Extracted $imgName from archive")
+            return@withContext out
+        }
+
+        // Pass 2: OTA zips carry payload.bin; dump only the small partitions.
+        if (findEntry("payload.bin") != null) {
+            onLog("payload.bin detected, extracting boot partitions…")
+            val outDir = File(fujiApp.cacheDir, "fujisu-payload-${SystemClock.uptimeMillis()}").apply { mkdirs() }
+
+            if (!SuFile(PAYLOAD_DUMPER).exists()) {
+                // Force-extract the embedded tool (e.g. first boot after update).
+                ShellUtils.fastCmd(
+                    "${getFujiDaemonPath()} ExtractBinary payload-dumper ${PAYLOAD_DUMPER}.tmp && mv ${PAYLOAD_DUMPER}.tmp ${PAYLOAD_DUMPER} || rm -f ${PAYLOAD_DUMPER}.tmp"
+                )
+            }
+            if (!SuFile(PAYLOAD_DUMPER).exists()) {
+                onLog("payload-dumper is not available on this architecture")
+                return@withContext null
+            }
+
+            val partitions = if (isInitBoot()) "init_boot,boot,vendor_boot" else "boot,vendor_boot"
+            val cmd = "chmod 755 $PAYLOAD_DUMPER; cd ${outDir.absolutePath.shellQuote()} && $PAYLOAD_DUMPER extract ${tmpZip.absolutePath.shellQuote()} -p $partitions"
+            val result = flashWithIO(cmd, onLog, onLog)
+            if (!result.isSuccess) return@withContext null
+
+            val preferred = if (isInitBoot()) listOf("init_boot", "boot", "vendor_boot") else listOf("boot", "vendor_boot")
+            val img = outDir.listFiles()?.firstOrNull { f ->
+                preferred.any { p -> f.name.equals("$p.img", true) || f.name.equals(p, true) }
+            }
+            if (img != null) onLog("Extracted ${img.name}")
+            return@withContext img
+        }
+
+        null
+    } finally {
+        tmpZip.delete()
+    }
+}
+
 fun rootAvailable() = Shell.isAppGrantedRoot() == true
 
 fun isInitBoot(): Boolean {
