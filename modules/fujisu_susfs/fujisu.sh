@@ -240,6 +240,24 @@ apply_early() {
     # ADB plug-in (BRENE's "hide adb socket"): hide the adbd control socket
     # from non-root processes. Off by default — known to freeze some builds.
     get_bool adb_plug_in 0 && susfs add_sus_path_loop "/dev/socket/adbd" >/dev/null 2>&1 || true
+
+    # OEM unlock toggle mask: ro.oem_unlock_supported -> 0 removes the toggle
+    # from Settings on builds that expose it. Property-only, hides nothing else.
+    if get_bool mask_oem_unlock_toggle 1 && command -v resetprop >/dev/null 2>&1; then
+        cur=$(resetprop ro.oem_unlock_supported 2>/dev/null)
+        if [ -n "$cur" ] && [ "$cur" != "0" ]; then
+            resetprop -n ro.oem_unlock_supported 0 >/dev/null 2>&1 || true
+        fi
+    fi
+
+    # Vector injection mask: hide zygisk_vector's injected zygisk files from
+    # process maps. Mapping only — the module itself keeps working untouched.
+    if get_bool mask_vector_injection 1; then
+        for p in /data/adb/modules/zygisk_vector/zygisk/*; do
+            [ -e "$p" ] || continue
+            susfs add_sus_map "$p" >/dev/null 2>&1 || true
+        done
+    fi
     return 0
 }
 
@@ -257,6 +275,21 @@ apply_late() {
                 susfs add_sus_map "$path" >/dev/null 2>&1 || true
                 susfs add_sus_path_loop "$path" >/dev/null 2>&1 || true
             done
+        done
+    fi
+
+    if get_bool mask_gapps_traces 0; then
+        find /system /system_ext /vendor /product -iname "*gapps*" 2>/dev/null | while IFS= read -r path; do
+            susfs add_sus_map "$path" >/dev/null 2>&1 || true
+            susfs add_sus_path_loop "$path" >/dev/null 2>&1 || true
+        done
+        find /data -maxdepth 1 -iname "*gapps*" 2>/dev/null | while IFS= read -r path; do
+            susfs add_sus_map "$path" >/dev/null 2>&1 || true
+            susfs add_sus_path_loop "$path" >/dev/null 2>&1 || true
+        done
+        find /data/misc /data/dalvik-cache /data/resource-cache -iname "*gapps*" 2>/dev/null | while IFS= read -r path; do
+            susfs add_sus_map "$path" >/dev/null 2>&1 || true
+            susfs add_sus_path_loop "$path" >/dev/null 2>&1 || true
         done
     fi
 
