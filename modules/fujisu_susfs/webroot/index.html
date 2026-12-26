@@ -7,7 +7,7 @@
 <meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>FujiSU SUSFS</title>
-<link rel="stylesheet" href="style.css?v=1003">
+<link rel="stylesheet" href="style.css?v=1004">
 </head>
 <body>
 
@@ -97,6 +97,7 @@
       <div class="switch-row"><div><p class="row-title">Hide debug props</p><p class="row-sub">ro.debuggable 0, ro.secure 1.</p></div><label class="switch"><input type="checkbox" data-key="hide_debug_props"><span></span></label></div>
       <div class="switch-row"><div><p class="row-title">Hide suspicious pty</p><p class="row-sub">/dev/pts/0-5 loop hiding.</p></div><label class="switch"><input type="checkbox" data-key="hide_suspicious_pty"><span></span></label></div>
       <div class="switch-row"><div><p class="row-title">Hide all apps (uid 10000+)</p><p class="row-sub">Priority filter over packages.list.</p></div><label class="switch"><input type="checkbox" data-key="hide_all_apps_uid"><span></span></label></div>
+      <div class="switch-row"><div><p class="row-title">ADB plug-in</p><p class="row-sub">Hides the adbd socket path from non-root apps. Off by default — some builds freeze with it on.</p></div><label class="switch"><input type="checkbox" data-key="adb_plug_in"><span></span></label></div>
     </div>
 
     <p class="section-label">Settings</p>
@@ -125,6 +126,6 @@
   </section>
 </main>
 
-<script src="app.js?v=1003"></script>
+<script src="app.js?v=1004"></script>
 </body>
 </html>

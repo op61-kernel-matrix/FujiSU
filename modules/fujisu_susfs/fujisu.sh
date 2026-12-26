@@ -236,6 +236,10 @@ apply_early() {
             i=$((i + 1))
         done
     fi
+
+    # ADB plug-in (BRENE's "hide adb socket"): hide the adbd control socket
+    # from non-root processes. Off by default — known to freeze some builds.
+    get_bool adb_plug_in 0 && susfs add_sus_path_loop "/dev/socket/adbd" >/dev/null 2>&1 || true
     return 0
 }
 
