@@ -113,7 +113,7 @@ random_decimal() {
 
 # state|mode|kmi|susfs|shield
 # Also rewrites module.prop's description so ANY KernelSU-lineage manager
-# (KSUN, FinaSU, SukiSU...) shows a live status line on the module card.
+# shows a live status line on the module card.
 write_status() {
     state=${1:-Standby}
     mode=${2:-guard off}
@@ -237,8 +237,8 @@ apply_early() {
         done
     fi
 
-    # ADB plug-in (BRENE's "hide adb socket"): hide the adbd control socket
-    # from non-root processes. Off by default — known to freeze some builds.
+    # ADB plug-in: hide the adbd control socket from non-root processes.
+    # Off by default — known to freeze some builds.
     get_bool adb_plug_in 0 && susfs add_sus_path_loop "/dev/socket/adbd" >/dev/null 2>&1 || true
 
     # OEM unlock toggle mask: ro.oem_unlock_supported -> 0 removes the toggle
