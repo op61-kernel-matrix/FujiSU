@@ -111,6 +111,11 @@ random_decimal() {
     echo $((min + RANDOM % span))
 }
 
+# Static card line (info combo) paired with the live engine line. Kept to ONE
+# short line: KSU-lineage cards cap the description at 3 rendered lines, so the
+# engine line goes first and this summary second to fit the budget.
+DESC_BASE='FujiSU SUSFS rules engine + web dashboard. Never touches other modules.'
+
 # state|mode|kmi|susfs|shield
 # Also rewrites module.prop's description so ANY KernelSU-lineage manager
 # shows a live status line on the module card.
@@ -154,8 +159,14 @@ write_status() {
     fi
     desc="$state_icon $state | $mode_icon $mode | 🐧 $kmi | $susfs_seg"
     [ "$shield" = "shield on" ] && desc="$desc | 🛡️ shielded"
+    # Card layout: static description paragraph + blank-line escape + engine
+    # line. KSU-lineage managers render the literal \n as a line break, so the
+    # card keeps the info combo AND the live status strip.
+    # '\\\\n' survives shell + sed as the literal two-char \n; the manager's
+    # properties parser decodes it into a real newline for the card renderer.
+    desc_block="${desc}\\\\n${DESC_BASE}"
     # '#' is the sed delimiter: the text contains '-' but never '#' or '&'.
-    sed -i "s#^description=.*#description=$desc#" "$MODDIR/module.prop" 2>/dev/null || true
+    sed -i "s#^description=.*#description=$desc_block#" "$MODDIR/module.prop" 2>/dev/null || true
 }
 
 apply_uname_spoof() {

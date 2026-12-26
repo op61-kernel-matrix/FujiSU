@@ -182,18 +182,25 @@ function parseConf(text) {
   return map;
 }
 
+// The sync bridge in some managers returns only the LAST output line, so
+// every multi-line read MUST go through the async callback path (full
+// stdout). Single-line reads may keep using syncSh.
+async function readFile(path) {
+  const r = await sh(`cat ${path} 2>/dev/null`);
+  return (r && r.stdout) || '';
+}
+
 async function loadControls() {
   // The engine writes the EFFECTIVE post-defaults state at boot; prefer it.
-  // Some webview shells read this module's config files unreliably, and a
-  // single file in STATE (same dir as presented-release, which always reads)
-  // sidesteps that entirely. Fallback: defaults merged under live config.
-  const eff = parseConf(syncSh(`cat ${EFFECTIVE} 2>/dev/null`));
+  const eff = parseConf(await readFile(EFFECTIVE));
   let map = eff;
   if (!Object.keys(eff).length) {
-    const defaults = parseConf(syncSh(`cat ${MODDIR}/defaults.conf 2>/dev/null`));
-    const cfg = parseConf(syncSh(`cat ${CONFIG} 2>/dev/null`));
+    const defaults = parseConf(await readFile(`${MODDIR}/defaults.conf`));
+    const cfg = parseConf(await readFile(CONFIG));
     map = Object.assign({}, defaults, cfg);
   }
+  const dbgEl = q('#ctrl-debug');
+  if (dbgEl) dbgEl.textContent = `keys:${Object.keys(map).length} eff:${Object.keys(eff).length}`;
   document.querySelectorAll('[data-key]').forEach((el) => {
     el.checked = map[el.dataset.key] === '1';
   });
@@ -232,16 +239,17 @@ const RULE_FILES = [
   { name: 'priority_uids', label: 'Priority UIDs', hint: 'Comma or line separated UIDs' },
 ];
 
-function renderRuleFiles() {
+async function renderRuleFiles() {
   const host = q('#rule-files');
   host.innerHTML = '';
-  RULE_FILES.forEach((rf) => {
+  for (const rf of RULE_FILES) {
     const div = document.createElement('div');
     div.className = 'rule-file';
     div.innerHTML = `<div class="row"><span class="row-key">${rf.label}</span><span class="row-val mono" style="font-size:12px">${rf.hint}</span></div>`;
     const list = document.createElement('div');
     list.className = 'rule-list';
-    const lines = syncSh(`cat ${RULES}/${rf.name}.txt 2>/dev/null`).split('\n').filter((l) => l.trim() && !l.trim().startsWith('#'));
+    const raw = await readFile(`${RULES}/${rf.name}.txt`);
+    const lines = raw.split('\n').filter((l) => l.trim() && !l.trim().startsWith('#'));
     lines.forEach((line) => {
       const row = document.createElement('div');
       row.className = 'rule-line';
@@ -281,7 +289,7 @@ function renderRuleFiles() {
     div.appendChild(list);
     div.appendChild(add);
     host.appendChild(div);
-  });
+  }
 }
 
 /* ---------------- buttons ---------------- */
@@ -292,11 +300,11 @@ q('#btn-report').addEventListener('click', async () => {
   const report = [
     'FujiSU SUSFS report',
     `state: ${s.state} | mode: ${s.mode} | kmi: ${s.kmi} | ${s.susfs} | ${s.shield}`,
-    `kernel: ${syncSh('uname -r').trim()}`,
+    `kernel: ${(syncSh('cat /proc/sys/kernel/osrelease 2>/dev/null').trim() || syncSh('uname -r 2>/dev/null').trim() || '-')}`,
     `guard: ${syncSh(`${SUSFS} show version 2>/dev/null`).trim() || 'not loaded'}`,
     `module enabled: ${syncSh(`[ -f ${MODDIR}/disable ] && echo no || echo yes`).trim()}`,
     '',
-    syncSh(`cat ${STATE}/activity.log 2>/dev/null | tail -n 40`),
+    (await readFile(`${STATE}/activity.log`)).split('\n').slice(-40).join('\n'),
   ].join('\n');
   try {
     await navigator.clipboard.writeText(report);
@@ -312,6 +320,8 @@ q('#btn-logs').addEventListener('click', async () => {
 
 /* ---------------- init ---------------- */
 (async () => {
+  // visible build marker - proves which app.js the webview actually runs
+  const hb = q('.hero-badge'); if (hb) hb.textContent = 'SuSFS+LKM/GKI · ui7';
   // module version: read live from module.prop, never hardcoded
   const v = (syncSh(`grep '^version=' ${MODDIR}/module.prop 2>/dev/null`) || '').replace(/^version=/, '').trim();
   if (v) {

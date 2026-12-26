@@ -40,6 +40,21 @@ if [ "$1" = "check" ] || [ -n "$2" ]; then
             "$(date '+%Y-%m-%d %H:%M:%S')" >> "$STATE_DIR/bully.log" 2>/dev/null
         sh "$MODDIR/neutralize.sh" quiet >/dev/null 2>&1 || true
     fi
+
+    # Repair a clobbered module card description. Staged module installs
+    # (modules_update merge / manager metadata refresh) overwrite module.prop
+    # with the zip's static text; the engine line must be re-armed.
+    desc=$(sed -n 's#^description=##p' "$MODDIR/module.prop" 2>/dev/null | head -n 1)
+    case "$desc" in
+        *" | "*) ;;  # healthy: live engine line present
+        *)
+            if [ -f "$MODDIR/fujisu.sh" ]; then
+                . "$MODDIR/fujisu.sh" 2>/dev/null
+                st=$(sed -n '1p' "$STATE_DIR/fujisu_status" 2>/dev/null | cut -d'|' -f1)
+                [ -n "$st" ] && write_status "$st" "guard self-load" 2>/dev/null
+            fi
+            ;;
+    esac
     exit 0
 fi
 
