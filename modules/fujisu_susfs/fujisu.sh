@@ -299,7 +299,30 @@ apply_late() {
             resetprop ro.secure 1 >/dev/null 2>&1 || true
         fi
     fi
+
+    write_effective_config
     return 0
+}
+
+# Dump the effective post-defaults state for the webui. Single file in
+# STATE, read with one cat - webview shells are unreliable at reading the
+# module dir's config files directly, and effective state beats raw config.
+write_effective_config() {
+    out=$STATE_DIR/effective.conf
+    tmp=$out.tmp
+    : > "$tmp"
+    for f in "$CONFIG" "$MODDIR/defaults.conf"; do
+        [ -f "$f" ] || continue
+        while IFS= read -r line || [ -n "$line" ]; do
+            case "$line" in ''|'#'*) continue ;; esac
+            key=${line%%=*}
+            grep -q "^${key}=" "$tmp" 2>/dev/null && continue
+            val=$(get_value "$key")
+            [ -n "$val" ] || val=${line#*=}
+            printf '%s=%s\n' "$key" "$val" >> "$tmp"
+        done < "$f"
+    done
+    mv -f "$tmp" "$out" 2>/dev/null
 }
 
 count_rule_lines() {

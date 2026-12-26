@@ -7,6 +7,7 @@ const CONFIG = STATE + '/config.conf';
 const RULES = STATE + '/rules';
 const SUSFS = STATE + '/tools/susfs';
 const STATUS = MODDIR + '/fujisu_status';
+const EFFECTIVE = STATE + '/effective.conf';
 
 let cbSeq = 0;
 function sh(cmd) {
@@ -58,7 +59,11 @@ async function loadStatus() {
   q('#chip-kmi').textContent = s.kmi;
   q('#chip-susfs').textContent = s.susfs;
 
-  const kernel = syncSh('uname -r').trim();
+  // The guard's uname hook can return an empty release for some root shells,
+  // so read the original kernel string from procfs (immune to the hook).
+  const kernel = (syncSh('cat /proc/sys/kernel/osrelease 2>/dev/null').trim()
+    || syncSh('uname -r 2>/dev/null').trim()
+    || '-');
   const enabled = syncSh(`[ -f ${MODDIR}/disable ] && echo no || echo yes`).trim();
   const features = syncSh(`${SUSFS} show enabled_features 2>/dev/null`).trim();
   const featureList = features
@@ -178,11 +183,17 @@ function parseConf(text) {
 }
 
 async function loadControls() {
-  // defaults first, live config overrides: a stale or half-written config
-  // can then never silently flip a toggle the defaults say is on.
-  const defaults = parseConf(syncSh(`cat ${MODDIR}/defaults.conf 2>/dev/null`));
-  const cfg = parseConf(syncSh(`cat ${CONFIG} 2>/dev/null`));
-  const map = Object.assign({}, defaults, cfg);
+  // The engine writes the EFFECTIVE post-defaults state at boot; prefer it.
+  // Some webview shells read this module's config files unreliably, and a
+  // single file in STATE (same dir as presented-release, which always reads)
+  // sidesteps that entirely. Fallback: defaults merged under live config.
+  const eff = parseConf(syncSh(`cat ${EFFECTIVE} 2>/dev/null`));
+  let map = eff;
+  if (!Object.keys(eff).length) {
+    const defaults = parseConf(syncSh(`cat ${MODDIR}/defaults.conf 2>/dev/null`));
+    const cfg = parseConf(syncSh(`cat ${CONFIG} 2>/dev/null`));
+    map = Object.assign({}, defaults, cfg);
+  }
   document.querySelectorAll('[data-key]').forEach((el) => {
     el.checked = map[el.dataset.key] === '1';
   });
@@ -195,7 +206,7 @@ async function loadControls() {
 document.querySelectorAll('[data-key]').forEach((el) => {
   el.addEventListener('change', async () => {
     const key = el.dataset.key, val = el.checked ? '1' : '0';
-    await sh(`touch ${CONFIG}; if grep -q '^${key}=' ${CONFIG}; then sed -i 's|^${key}=.*|${key}=${val}|' ${CONFIG}; else echo '${key}=${val}' >> ${CONFIG}; fi`);
+    await sh(`for f in ${CONFIG} ${EFFECTIVE}; do touch $f; if grep -q '^${key}=' $f; then sed -i 's|^${key}=.*|${key}=${val}|' $f; else echo '${key}=${val}' >> $f; fi; done`);
     if (key === 'shield_enabled') {
       await sh(`if [ '${val}' = '1' ]; then touch ${STATE}/shield.active; else rm -f ${STATE}/shield.active; fi`);
     }

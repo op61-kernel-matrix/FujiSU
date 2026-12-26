@@ -1,6 +1,6 @@
 id=fujisu_susfs
 name=FujiSU (SuSFS+LKM/GKI)
-version=1.0.11
-versionCode=1011
+version=1.0.12
+versionCode=1012
 author=Nostalgic
 description=Official FujiSU SUSFS controller. Rules engine + web dashboard for the FujiSU SUSFS guard module. Never touches other modules.
