@@ -17,7 +17,9 @@ import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -370,17 +372,56 @@ fun FlashScreen(
                 .fillMaxSize(1f)
                 .padding(innerPadding)
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
-                .verticalScroll(scrollState),
         ) {
-            LaunchedEffect(text) {
-                scrollState.animateScrollTo(scrollState.maxValue)
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(scrollState),
+            ) {
+                LaunchedEffect(text) {
+                    scrollState.animateScrollTo(scrollState.maxValue)
+                }
+                Text(
+                    modifier = Modifier.padding(8.dp),
+                    text = if (developerOptionsEnabled) logContent.toString() else text,
+                    fontSize = MaterialTheme.typography.bodySmall.fontSize,
+                    fontFamily = FontFamily.Monospace,
+                    lineHeight = MaterialTheme.typography.bodySmall.lineHeight,
+                )
             }
+            BottomFlashBanner(status = flashing)
+        }
+    }
+}
+
+@Composable
+private fun BottomFlashBanner(status: FlashingStatus) {
+    val labelRes = when (status) {
+        FlashingStatus.FLASHING -> R.string.flashing
+        FlashingStatus.SUCCESS -> R.string.flash_success
+        FlashingStatus.FAILED -> R.string.flash_failed
+    }
+    val bannerColor = when (status) {
+        FlashingStatus.FLASHING -> ORANGE
+        FlashingStatus.SUCCESS -> GREEN
+        FlashingStatus.FAILED -> RED
+    }
+    Surface(
+        color = bannerColor,
+        contentColor = Color.White
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(
-                modifier = Modifier.padding(8.dp),
-                text = if (developerOptionsEnabled) logContent.toString() else text,
-                fontSize = MaterialTheme.typography.bodySmall.fontSize,
-                fontFamily = FontFamily.Monospace,
-                lineHeight = MaterialTheme.typography.bodySmall.lineHeight,
+                text = stringResource(labelRes),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Black
             )
         }
     }
