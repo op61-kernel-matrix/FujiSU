@@ -191,6 +191,11 @@ fun setSelinuxEnforce(enforce: Boolean): Boolean {
     }.getOrDefault(false)
 }
 
+// AK3 flashers emit ANSI color codes (e.g. the bright-yellow NOSTALGIC
+// banner); strip CSI sequences so the in-app console stays clean while
+// recovery consoles still render the colors.
+private val ansiCsiRegex = Regex("\u001B\\[[0-9;:]*[A-Za-z]")
+
 private fun processUiPrintLine(s: String?): Pair<Int, String?> {
     if (s == null) {
         return Pair(1,null)
@@ -202,10 +207,10 @@ private fun processUiPrintLine(s: String?): Pair<Int, String?> {
     if (!check1 && check2) return Pair(1,null)
 
     return if(check1) {
-        Pair(1,trimmed.drop(8).dropWhile { it.isWhitespace() })
+        Pair(1,trimmed.drop(8).dropWhile { it.isWhitespace() }.replace(ansiCsiRegex, ""))
     }
     else {
-        Pair(2, trimmed)
+        Pair(2, trimmed.replace(ansiCsiRegex, ""))
     }
 }
 
