@@ -168,13 +168,21 @@ function renderChecks(results) {
 }
 
 /* ---------------- controls ---------------- */
-async function loadControls() {
-  const cfg = (syncSh(`cat ${CONFIG} 2>/dev/null`) || '').replace(/\r/g, '');
+function parseConf(text) {
   const map = {};
-  cfg.split('\n').forEach((line) => {
+  (text || '').replace(/\r/g, '').split('\n').forEach((line) => {
     const m = line.match(/^([a-z_]+)=(.*)$/m);
     if (m) map[m[1]] = m[2].trim();
   });
+  return map;
+}
+
+async function loadControls() {
+  // defaults first, live config overrides: a stale or half-written config
+  // can then never silently flip a toggle the defaults say is on.
+  const defaults = parseConf(syncSh(`cat ${MODDIR}/defaults.conf 2>/dev/null`));
+  const cfg = parseConf(syncSh(`cat ${CONFIG} 2>/dev/null`));
+  const map = Object.assign({}, defaults, cfg);
   document.querySelectorAll('[data-key]').forEach((el) => {
     el.checked = map[el.dataset.key] === '1';
   });
@@ -293,6 +301,12 @@ q('#btn-logs').addEventListener('click', async () => {
 
 /* ---------------- init ---------------- */
 (async () => {
+  // module version: read live from module.prop, never hardcoded
+  const v = (syncSh(`grep '^version=' ${MODDIR}/module.prop 2>/dev/null`) || '').replace(/^version=/, '').trim();
+  if (v) {
+    const chip = q('#chip-version'); if (chip) chip.textContent = 'v' + v;
+    const about = q('#about-version'); if (about) about.textContent = 'v' + v;
+  }
   const s = await loadStatus();
   q('#chip-susfs').textContent = s.susfs;
   runChecks();
